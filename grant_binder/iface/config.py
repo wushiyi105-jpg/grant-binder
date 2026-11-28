@@ -2,6 +2,7 @@
 
 PRODUCT = {
   "name": "Grant Binder",
+  "scope": "local",
   "slug": "grant-binder",
   "pkg": "grant_binder",
   "cn": "申报材料册",
