@@ -1,65 +1,66 @@
 {% extends "base.html" %}
-{% block title %}AI 助手 · {{ p.name }}{% endblock %}
-{% block body %}
-<section class="pagehead">
-  <p class="eyebrow">AI 助手 · 只填字段，不代替提交</p>
-  <h1>让 AI 先整理，再核对提交。</h1>
-  <p class="lede">模型只从你给的原文里提字段；每条都标“待确认”，保存仍走原来的校验。没有配置模型时不会用本地规则假装 AI。</p>
-</section>
-
-<section class="grid two">
-  <article class="card">
-    <div class="cardhead"><h2>模型状态</h2><a class="textlink" href="/app/settings/ai">模型设置</a></div>
-    {% if ai.configured %}
-      <p class="status ok">已配置 · {{ ai.model }}{% if ai.verified %} · 已验证{% else %} · 待验证{% endif %}</p>
-      <p class="muted">Key：{{ ai.key_mask }}；保存不触发请求。</p>
-    {% else %}
-      <p class="status warn">尚未保存完整的 Base URL、模型名和 Key</p>
-      <p class="muted">先到模型设置保存并测试连接；也可以手动填写。</p>
-    {% endif %}
-    {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-  </article>
-
-  <article class="card">
-    <div class="cardhead"><h2>粘贴原文</h2><button class="btn ghost" type="button" id="fill-ai-sample">填入样例</button></div>
-    <form method="post" action="/app/assistant">
-      <label>原文
-        <textarea name="text" rows="9" placeholder="把订单、清单、备注或邮件原文粘在这里">{{ text }}</textarea>
-      </label>
-      <input type="hidden" name="sample" value="" id="ai-sample-value">
-      <div class="actionline">
-        <button class="btn" type="submit">提取字段</button>
-        <button class="btn ghost" type="button" id="fill-ai-blank">手动填写</button>
-      </div>
-    </form>
-  </article>
-</section>
-
-{% if proposal %}
-<section class="card">
-  <div class="cardhead"><h2>候选字段</h2><span class="pill warn">{{ proposal.summary }}</span></div>
-  <p class="muted">全部候选都需你核对；可直接回填后修改。模型不会自动保存。</p>
-  <div class="tablewrap"><table>
-    <thead><tr><th>字段</th><th>候选值</th><th>状态</th><th>来源</th></tr></thead>
-    <tbody>
-    {% for item in proposal.field_proposals %}
-      <tr><td>{{ item.label }}<br><span class="muted">{{ item.field }}</span></td><td><pre class="inline">{{ item.value }}</pre></td><td><span class="pill warn">{{ item.status }}</span></td><td>{{ item.source }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-  {% if proposal.missing %}<div class="notice warn"><b>待确认</b><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
-  <div class="actionline">
-    <a class="btn" href="/app?draft={{ draft_id }}">回填到表单核对</a>
-    <a class="btn ghost" href="/app">手动填写</a>
+{% block title %}AI 读通知 · {{ p.cn }}{% endblock %}
+{% block crumb %}AI 读通知{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">AI NOTICE READER / CANDIDATES ONLY</div>
+    <h1 class="entity-title">让 AI 把通知<br>拆成待确认字段。</h1>
+    <div class="entity-meta"><span>只提候选</span><span>保留原文位置</span><span>不自动保存为申请</span><span>本地 Key 加密</span></div>
   </div>
+  <div class="entity-actions"><a class="button ghost small" href="/app/settings/ai">模型设置</a><a class="button ghost small" href="/app/calls/new">手动新建</a></div>
 </section>
-{% endif %}
-<script>
-const AI_SAMPLE = {{ p.sample | tojson }};
-document.getElementById('fill-ai-sample')?.addEventListener('click', () => {
-  const text = Object.entries(AI_SAMPLE).map(([k, v]) => `${k}: ${v}`).join('\n\n');
-  document.querySelector('textarea[name="text"]').value = text;
-});
-document.getElementById('fill-ai-blank')?.addEventListener('click', () => { location.href = '/app'; });
-</script>
+
+<div class="assistant-grid" style="margin-top:24px">
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">粘贴申报通知</span><span class="ai-status {{ 'ready' if ai.configured else '' }}"><span class="dot"></span>{{ '模型已配置' if ai.configured else '未配置模型' }}</span></div>
+      <div class="panel-body">
+        <form method="post" action="/app/assistant">
+          <div class="field">
+            <label for="text">通知原文</label>
+            <textarea id="text" name="text" rows="14" placeholder="把申报通知、指南或补充说明粘进来。模型只找字段，不改写原文。">{{ text }}</textarea>
+            <div class="hint">没有原文依据的日期、负责人、适用条件不会生成；找不到的字段会列进缺失项。</div>
+          </div>
+          <div class="form-actions">
+            <button class="button primary" type="submit" {{ 'disabled' if not ai.configured else '' }}>提取字段候选</button>
+            <button class="button ghost" type="button" onclick="document.getElementById('text').value={{ p.sample_notice|tojson }}">填入样例</button>
+            <a class="button ghost" href="/app/assistant">清空</a>
+          </div>
+        </form>
+        {% if not ai.configured %}<div class="callout warn mt-16"><strong>还没有模型配置。</strong>可以在 <a href="/app/settings/ai">设置</a> 保存 Base URL、模型名和 Key；也可以先用手动表单。</div>{% endif %}
+      </div>
+    </div>
+
+    {% if proposal %}
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">候选字段</span><span class="badge warn">全部待确认</span></div>
+      <div class="panel-body">
+        <p class="muted small">{{ proposal.summary }} 字段只用于“新建通知”表单的预填，不会直接改现有申请。</p>
+        <div class="proposal mt-16">
+          {% for field in proposal.field_proposals %}
+          <div class="proposal-row"><span class="field-name">{{ field.label }}</span><span class="field-value">{{ field.value }}</span><span class="field-status">{{ field.status }}</span></div>
+          {% endfor %}
+        </div>
+        {% if proposal.missing %}<div class="callout warn mt-16"><strong>缺失 / 歧义</strong><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+        <div class="form-actions"><a class="button primary" href="/app/calls/new?draft={{ draft_id }}">带入新建通知</a><a class="button ghost" href="/app/calls">取消</a></div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="stack">
+    <div class="panel"><div class="panel-head"><span class="panel-title">边界</span><span class="badge outline">候选</span></div><div class="panel-body">
+      <div class="callout"><strong>模型不替用户判断适用性。</strong>它只把原文里的材料、日期、时区和依据摘出来；首次/续期/合作单位等适用条件必须对照原文确认。</div>
+      <div class="callout warn"><strong>没有 Key 也能用。</strong>手动填写通知和条款 CSV 是完整路径；AI 只是减少抄写。</div>
+      <div class="callout bad"><strong>不要把真实个人材料粘给未核验的外部模型。</strong>本页只用于申报通知正文，不用于上传身份证、银行账号等敏感附件。</div>
+    </div></div>
+    <div class="panel"><div class="panel-head"><span class="panel-title">模型状态</span></div><div class="panel-body"><div class="detail-list">
+      <div class="detail-row"><span class="k">Base URL</span><span class="v mono">{{ ai.base_url or '未设置' }}</span></div>
+      <div class="detail-row"><span class="k">模型</span><span class="v mono">{{ ai.model or '未设置' }}</span></div>
+      <div class="detail-row"><span class="k">Key</span><span class="v">{{ ai.key_mask }}</span></div>
+      <div class="detail-row"><span class="k">上次测试</span><span class="v">{{ '通过' if ai.verified else '未通过 / 未测试' }}</span></div>
+    </div><a class="button ghost small mt-16" href="/app/settings/ai">打开模型设置</a></div></div>
+  </aside>
+</div>
 {% endblock %}

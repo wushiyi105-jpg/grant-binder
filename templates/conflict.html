@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}档案已被改过 · {{ p.cn }}{% endblock %}
+{% block crumb %}冲突{% endblock %}
+{% block content %}
+<section class="hero" style="grid-template-columns:1fr;padding-top:50px">
+  <div>
+    <div class="kicker">409 / REVISION CONFLICT</div>
+    <h1>档案已被<br><em>别人改过。</em></h1>
+    <p class="deck">{{ message }}</p>
+    <p class="hero-note">数据库当前版本：r{{ current_revision }}。你的页面是基于旧版本提交的，系统没有覆盖新内容。</p>
+    <div class="hero-actions"><a class="button primary" href="{{ back_url }}">刷新并重新打开</a><a class="button ghost" href="/app">回总览</a></div>
+  </div>
+</section>
+<div class="callout warn mt-24"><strong>为什么拒绝保存？</strong>同一份申请可能被多个页面或同事打开；宁可让你重看一次，也不要用旧值覆盖新确认。</div>
+{% endblock %}

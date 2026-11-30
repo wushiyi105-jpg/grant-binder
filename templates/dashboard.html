@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}申报总览 · {{ application.applicant_name }}{% endblock %}
+{% block crumb %}申报总览{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">APPLICATION DOSSIER / {{ application.id }}</div>
+    <h1 class="entity-title">{{ application.applicant_name }}<br><span class="muted">2027 社区文化微光计划</span></h1>
+    <div class="entity-meta">
+      <span>{{ call.version_label }}</span>
+      <span>申请 r{{ application.revision }}</span>
+      <span>{{ application.type_label }}</span>
+      <span>{{ '有合作单位' if application.has_partner else '无合作单位' }}</span>
+      <span>{{ channel_label }}</span>
+    </div>
+  </div>
+  <div class="entity-actions">
+    <a class="button ghost small" href="/app/application/edit">改申请设置</a>
+    <form method="post" action="/app/checks/new">
+      <input type="hidden" name="application_id" value="{{ application.id }}">
+      <button class="button primary" type="submit">生成齐套核验</button>
+    </form>
+  </div>
+</section>
+
+<div class="metric-strip">
+  <div class="metric"><span class="num">{{ counts.required }}</span><span class="label">应提交</span></div>
+  <div class="metric good"><span class="num">{{ counts.ok }}</span><span class="label">已齐套</span></div>
+  <div class="metric bad"><span class="num">{{ counts.missing }}</span><span class="label">缺材料</span></div>
+  <div class="metric warn"><span class="num">{{ counts.review }}</span><span class="label">待核实</span></div>
+  <div class="metric muted"><span class="num">{{ counts.optional_open }}</span><span class="label">可选未交</span></div>
+</div>
+
+<div class="version-band">
+  <div>
+    <strong>依据 {{ call.version_label }}</strong> · {{ call.published_display }} 发布 · 截止 {{ deadline_display }} {{ timezone }}
+    {% if affected_count %} · <span style="color:var(--rust)">v1 → v2 有 {{ affected_count }} 项受影响</span>{% endif %}
+  </div>
+  <div class="band-actions">
+    <a href="/app/versions">看版本差异 →</a>
+    <a href="/app/calls/{{ call.id }}">读通知原文 →</a>
+  </div>
+</div>
+
+<div class="workbench" style="margin-top:26px">
+  <div class="workbench-main">
+    <div class="section-head" style="margin-bottom:8px">
+      <div>
+        <div class="section-kicker">REQUIREMENTS / BY SECTION</div>
+        <h2 class="section-title">条款与材料</h2>
+      </div>
+      <p class="section-note">{{ summary }}<br>按缺件、待核实、可选、已齐套排序。</p>
+    </div>
+
+    {% for group in groups %}
+    <section class="group">
+      <div class="group-head">
+        <div class="group-title"><span class="n">{{ "%02d"|format(group.index) }}</span>{{ group.name }}</div>
+        <div class="group-count">{{ group.missing }} 缺件 / {{ group.review }} 待核实 / {{ group.ok }} 齐套</div>
+      </div>
+      <div class="req-list">
+        {% for item in group["items"] %}
+        <article class="req-row is-{{ item.status }}">
+          <div class="req-code">{{ item.code }}</div>
+          <div>
+            <div class="req-title"><a href="/app/requirements/{{ item.id }}">{{ item.title }}</a></div>
+            <div class="req-meta">
+              <span>{{ item.type_label }}</span>
+              <span>{{ item.owner or '缺负责人' }}</span>
+              <span>{{ item.files|length }} 个附件</span>
+              {% if item.stale_confirmation %}<span style="color:var(--rust)">旧版确认需复核</span>{% endif %}
+            </div>
+          </div>
+          <div class="req-status"><span class="badge {{ item.tone }}">{{ item.status_label }}</span></div>
+          <div class="req-due">{{ item.due_display }}</div>
+          <div class="req-arrow">›</div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+
+    <div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:8px">
+      <a class="button ghost small" href="/app/requirements">看全部 {{ counts.total }} 条条款</a>
+      <a class="button ghost small" href="/app/attachments/new">补一份材料</a>
+    </div>
+  </div>
+
+  <aside class="workbench-side">
+    <div class="packet">
+      <div class="packet-head">
+        <div class="packet-kicker">SUBMISSION FOLDER</div>
+        <div class="packet-title">本次提交目录</div>
+      </div>
+      <div class="packet-tree">
+        {% for group in packet_groups %}
+        <div class="packet-section">
+          <div class="packet-folder">
+            <span class="folder-index">{{ "%02d"|format(group.index) }}</span>
+            <span class="folder-name">{{ group.name }}</span>
+          </div>
+          {% for row in group.rows %}
+          <div class="packet-files">
+            <div class="packet-folder" style="font-size:10px;color:var(--muted)">
+              <span style="flex:0 0 14px">↳</span><span>{{ row.code }} {{ row.title }}</span>
+            </div>
+            {% for file in row.files %}
+            <div class="packet-file {{ 'missing' if row.status == 'missing' else 'review' if row.status == 'review' else '' }}">{{ file }}</div>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="packet-foot">
+        <form method="post" action="/app/checks/new" style="display:inline">
+          <input type="hidden" name="application_id" value="{{ application.id }}">
+          <button class="button small primary" type="submit">检查并生成</button>
+        </form>
+        {% if last_check %}
+        <a class="button small ghost" href="/app/checks/{{ last_check.id }}">上次核验</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><span class="panel-title">最需要动作</span><span class="badge outline">{{ actions|length }} 项</span></div>
+      <div class="panel-body">
+        {% if actions %}
+        {% for item in actions %}
+        <div style="padding:0 0 10px;margin-bottom:10px;border-bottom:1px solid var(--line-soft)">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+            <a href="/app/requirements/{{ item.id }}" style="font-size:12px;font-weight:600">{{ item.code }} {{ item.title }}</a>
+            <span class="badge {{ item.tone }}">{{ item.status_label }}</span>
+          </div>
+          <div class="muted" style="font-size:10px;margin-top:3px">{{ item.reasons|join('；') }}</div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty">没有待处理项<small>可以生成提交目录了</small></div>
+        {% endif %}
+        {% if ownerless %}
+        <div class="callout warn" style="margin-top:4px"><strong>{{ ownerless|length }} 项没有负责人。</strong>先指定负责人，再补附件。</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><span class="panel-title">最近核验</span><a class="small" href="/app/checks">全部</a></div>
+      <div class="panel-body">
+        {% if last_check %}
+        <div class="detail-list">
+          <div class="detail-row"><span class="k">核验单</span><span class="v mono">{{ last_check.id }}</span></div>
+          <div class="detail-row"><span class="k">申请版本</span><span class="v">r{{ last_check.application_revision }}</span></div>
+          <div class="detail-row"><span class="k">结论</span><span class="v">{{ last_check.summary }}</span></div>
+          <div class="detail-row"><span class="k">时间</span><span class="v">{{ last_check.checked_display or last_check.checked_at }}</span></div>
+        </div>
+        {% if check_stale %}<div class="callout warn mt-16">申请在核验后已改过；下载前重新生成一次。</div>{% endif %}
+        <a class="button ghost small mt-16" href="/app/checks/{{ last_check.id }}">打开核验单</a>
+        {% else %}
+        <div class="empty">还没有核验单<small>点“检查并生成”生成第一份</small></div>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+</div>
+
+<section class="section">
+  <div class="section-head">
+    <div><div class="section-kicker">APPLICATION CONTROL</div><h2 class="section-title">申请设置与版本影响</h2></div>
+    <a class="link-arrow" href="/app/application">打开申请档案</a>
+  </div>
+  <div class="grid-3">
+    <div class="panel"><div class="panel-body">
+      <div class="section-kicker">DEADLINE</div>
+      <h3 class="panel-title" style="margin-top:7px">{{ deadline_label }}</h3>
+      <p class="muted small" style="margin-top:6px">通知截止 {{ deadline_display }}（{{ timezone }}）。计划提交 {{ target_display }}，给自己留出 {{ target_days }} 天缓冲。</p>
+    </div></div>
+    <div class="panel"><div class="panel-body">
+      <div class="section-kicker">VERSION IMPACT</div>
+      <h3 class="panel-title" style="margin-top:7px">{{ affected_count }} 项受 v1 → v2 影响</h3>
+      <p class="muted small" style="margin-top:6px">旧确认按 v1 保留，不覆盖；新增或改动的条款会在逐项判断里标“需复核”。</p>
+      <a class="link-arrow" href="/app/versions" style="margin-top:10px">打开版本差异</a>
+    </div></div>
+    <div class="panel"><div class="panel-body">
+      <div class="section-kicker">HANDOFF</div>
+      <h3 class="panel-title" style="margin-top:7px">按目录交给同事</h3>
+      <p class="muted small" style="margin-top:6px">核验单里的目录树、CSV 与 ZIP 来自同一份快照，可直接把编号文件夹交给提交人。</p>
+      <a class="link-arrow" href="/app/checks" style="margin-top:10px">打开核验记录</a>
+    </div></div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}上传附件 · {{ application.applicant_name }}{% endblock %}
+{% block crumb %}<a href="/app/attachments">附件档案</a> / 上传{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">BIND A FILE TO A REQUIREMENT</div>
+    <h1 class="entity-title">上传附件</h1>
+    <div class="entity-meta"><span>先选条款，再选文件</span><span>上传后不会自动算齐套</span><span>不超过 5 MB</span></div>
+  </div>
+</section>
+
+<div class="split" style="margin-top:24px">
+  <div class="panel">
+    <div class="panel-head"><span class="panel-title">文件与条款</span><span class="badge outline">本地保存</span></div>
+    <div class="panel-body">
+      <form method="post" action="/app/attachments/new" enctype="multipart/form-data">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="requirement_id">关联条款</label>
+            <select id="requirement_id" name="requirement_id" required>
+              <option value="">选择一条应提交材料</option>
+              {% for item in items if item.applies %}
+              <option value="{{ item.id }}" {{ 'selected' if selected_req == item.id else '' }}>{{ item.code }} · {{ item.title }}（{{ item.status_label }}）</option>
+              {% endfor %}
+            </select>
+            <div class="hint">缺件项会优先显示在总览；可选材料也可上传。</div>
+          </div>
+          <div class="field full">
+            <label for="file">附件文件</label>
+            <input id="file" name="file" type="file" required>
+            <div class="hint">PDF / DOCX / XLSX / JPG / PNG / TXT / MD；上传后先进入“待核验”。</div>
+          </div>
+          <div class="field full">
+            <label for="note">备注</label>
+            <input id="note" name="note" placeholder="例如：原件已盖章；租期覆盖声明待补">
+          </div>
+        </div>
+        <div class="form-actions"><button class="button primary" type="submit">上传并关联</button><a class="button ghost" href="/app/attachments">取消</a></div>
+      </form>
+    </div>
+  </div>
+  <aside class="stack">
+    <div class="callout warn"><strong>先看条款再上传。</strong>同一份文件可以对应多个条款，但每个条款要单独登记，避免一个附件被误认为所有缺件都已解决。</div>
+    <div class="panel"><div class="panel-head"><span class="panel-title">当前缺件</span><span class="badge bad">{{ counts.missing }}</span></div><div class="panel-body">
+      {% for item in items if item.status == 'missing' %}
+      <div class="detail-row"><span class="k">{{ item.code }} {{ item.title }}</span><span class="v">{{ item.owner or '缺负责人' }}</span></div>
+      {% else %}<div class="empty">没有缺件</div>{% endfor %}
+    </div></div>
+  </aside>
+</div>
+{% endblock %}

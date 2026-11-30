@@ -1,0 +1,21 @@
+{
+  "id": "CHK-MICRO-2027-R2",
+  "application_id": "APP-MICRO-2027",
+  "application_revision": 2,
+  "checked_at": "2026-11-30T10:30:00+08:00",
+  "status": "partial",
+  "summary": "7 项应提交：3 项齐套、2 项缺件、2 项待核实；1 项可选未交。",
+  "counts": {
+    "total": 8,
+    "applicable": 8,
+    "required": 7,
+    "ok": 3,
+    "missing": 2,
+    "review": 2,
+    "optional_open": 1,
+    "waived": 0,
+    "not_applicable": 0,
+    "no_owner": 1,
+    "stale": 1
+  }
+}

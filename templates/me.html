@@ -1,8 +1,41 @@
 {% extends "base.html" %}
-{% block title %}个人主页 · {{ p.name }}{% endblock %}
-{% block body %}
-<main class="shell narrow">
-  <section class="hero small"><span class="rule">个人主页</span><h1>{{ settings.display_name }}</h1><p class="deck">本机身份。只有自己能打开这份记录与设置。</p></section>
-  <section class="pad"><label class="kv"><b>身份</b><span>{{ settings.display_name }}</span></label><label class="kv"><b>默认单位</b><span>{{ settings.unit }}</span></label><a class="btn ghost" href="/app/settings">编辑设置</a></section>
-</main>
+{% block title %}本机档案 · {{ p.cn }}{% endblock %}
+{% block crumb %}本机档案{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">LOCAL PROFILE / {{ application.id }}</div>
+    <h1 class="entity-title">{{ settings.display_name if settings else '本机用户' }}</h1>
+    <div class="entity-meta"><span>单用户工作台</span><span>申请 {{ application.applicant_name }}</span><span>申请版本 r{{ application.revision }}</span><span>{{ call.version_label }}</span></div>
+  </div>
+  <div class="entity-actions"><a class="button ghost small" href="/app/settings">改设置</a><a class="button primary small" href="/app">回总览</a></div>
+</section>
+
+<div class="grid-2 mt-24">
+  <div class="panel">
+    <div class="panel-head"><span class="panel-title">当前工作</span><span class="badge {{ 'good' if ready else 'warn' }}">{{ '可提交' if ready else '待处理' }}</span></div>
+    <div class="panel-body">
+      <div class="detail-list">
+        <div class="detail-row"><span class="k">申报</span><span class="v">{{ application.applicant_name }}</span></div>
+        <div class="detail-row"><span class="k">通知</span><span class="v">{{ call.title }}</span></div>
+        <div class="detail-row"><span class="k">应提交</span><span class="v">{{ counts.required }} 项</span></div>
+        <div class="detail-row"><span class="k">缺件 / 待核实</span><span class="v">{{ counts.missing }} / {{ counts.review }}</span></div>
+        <div class="detail-row"><span class="k">最近核验</span><span class="v">{{ last_check.id if last_check else '还没有' }}</span></div>
+      </div>
+      <div class="form-actions"><a class="button primary small" href="/app">打开工作台</a><a class="button ghost small" href="/app/checks">核验记录</a></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><span class="panel-title">本机信息</span></div>
+    <div class="panel-body">
+      <div class="detail-list">
+        <div class="detail-row"><span class="k">显示名</span><span class="v">{{ settings.display_name if settings else '本机用户' }}</span></div>
+        <div class="detail-row"><span class="k">单位</span><span class="v">{{ settings.unit if settings else '项' }}</span></div>
+        <div class="detail-row"><span class="k">默认时区</span><span class="v">{{ settings.timezone if settings else 'Asia/Shanghai' }}</span></div>
+        <div class="detail-row"><span class="k">数据库</span><span class="v mono">data/grant-binder.db</span></div>
+      </div>
+      <div class="callout mt-16">这是一份本地单用户档案，不连接云端账号；换电脑需要迁移数据库和附件目录。</div>
+    </div>
+  </div>
+</div>
 {% endblock %}

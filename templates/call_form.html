@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}导入通知 · {{ p.cn }}{% endblock %}
+{% block crumb %}<a href="/app/calls">通知版本</a> / 导入{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">IMPORT CALL NOTICE / DRAFT</div>
+    <h1 class="entity-title">导入新通知</h1>
+    <div class="entity-meta"><span>创建草稿版本</span><span>条款先标“待确认”</span><span>不自动替换当前申请</span></div>
+  </div>
+</section>
+
+{% if draft %}
+<div class="callout warn mt-16"><strong>AI 候选已带入。</strong>{{ draft.payload.summary }} 所有字段仍是候选，保存前逐项核对；原件与原文位置不能由模型补造。</div>
+{% endif %}
+{% if error %}<div class="error-box mt-16">{{ error }}</div>{% endif %}
+
+<div class="split" style="margin-top:22px">
+  <div class="panel">
+    <div class="panel-head"><span class="panel-title">通知元数据</span><span class="badge outline">草稿</span></div>
+    <div class="panel-body">
+      <form method="post" action="/app/calls/new">
+        <div class="form-grid">
+          <div class="field full"><label for="title">通知标题</label><input id="title" name="title" value="{{ values.title }}" required></div>
+          <div class="field"><label for="funder">资助方</label><input id="funder" name="funder" value="{{ values.funder }}" required></div>
+          <div class="field"><label for="version_label">版本说明</label><input id="version_label" name="version_label" value="{{ values.version_label }}"></div>
+          <div class="field"><label for="deadline_date">截止日期</label><input id="deadline_date" name="deadline_date" type="date" value="{{ values.deadline_date }}" required></div>
+          <div class="field"><label for="deadline_time">截止时间</label><input id="deadline_time" name="deadline_time" type="time" value="{{ values.deadline_time }}" required></div>
+          <div class="field"><label for="deadline_tz">截止时区</label><input id="deadline_tz" name="deadline_tz" value="{{ values.deadline_tz }}" required><div class="hint">例如 Asia/Shanghai；不要只写“北京时间”。</div></div>
+        </div>
+        <div class="field full" style="margin-top:16px"><label for="requirements_text">条款 CSV</label><textarea class="code" id="requirements_text" name="requirements_text" rows="12" required>{{ values.requirements_text }}</textarea><div class="hint">表头固定：code,title,section,requirement_type,applies_to,due_at,owner,source_quote,source_location；每行必须有原文依据。</div></div>
+        <div class="field full" style="margin-top:16px"><label for="source_text">通知原文</label><textarea id="source_text" name="source_text" rows="8">{{ values.source_text }}</textarea><div class="hint">原文逐字保存，便于回看条款依据。</div></div>
+        <div class="form-actions"><button class="button primary" type="submit">保存为草稿版本</button><a class="button ghost" href="/app/calls">取消</a><a class="button ghost" href="/app/assistant">让 AI 提取</a></div>
+      </form>
+    </div>
+  </div>
+  <aside class="stack">
+    <div class="callout warn"><strong>AI 不替你拍板。</strong>模型只给字段候选和原文摘录；保存后条款状态是“待确认”，必须逐条对照原文。</div>
+    <div class="panel"><div class="panel-head"><span class="panel-title">最少要有什么</span></div><div class="panel-body"><div class="detail-list">
+      <div class="detail-row"><span class="k">截止</span><span class="v">日期 + 时间 + 时区</span></div>
+      <div class="detail-row"><span class="k">材料</span><span class="v">编号、名称、章节、类型</span></div>
+      <div class="detail-row"><span class="k">依据</span><span class="v">原文句子、条款位置</span></div>
+      <div class="detail-row"><span class="k">适用</span><span class="v">全部 / 首次 / 续期 / 合作</span></div>
+    </div></div></div>
+  </aside>
+</div>
+{% endblock %}

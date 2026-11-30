@@ -1,23 +1,134 @@
 {% extends "base.html" %}
-{% block title %}{{ p.name }} · {{ p.kicker }}{% endblock %}
-{% block body %}
-<main class="landing">
-  <section class="hero">
-    <span class="rule">{{ p.kicker }}</span>
-    <h1>{{ p.headline }}</h1>
+{% block title %}{{ p.name }} · 截止与缺件一眼看清{% endblock %}
+{% block crumb %}申报材料册{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <div class="kicker">申报材料册 / Grant Binder</div>
+    <h1>截止还有几天，<br><em>缺的是哪一件。</em></h1>
     <p class="deck">{{ p.deck }}</p>
-    <div class="steps">{% for step in p.steps %}<span><b>0{{ loop.index }}</b>{{ step }}</span>{% endfor %}</div>
-    <div class="cta-row"><a class="btn" href="/app">{{ p.action }}</a><a class="btn ghost" href="/app">打开工作台</a></div>
-  </section>
-  <section class="proof">
-    <span class="eyebrow">真实样例的结果</span>
-    <h2>{{ sample.title }}</h2>
-    <p>{{ sample.summary }}</p>
-    <div class="metrics">{% for m in sample.metrics %}<div class="metric {{ m.tone }}"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
-    {% for section in sample.sections[:1] %}
-      <div class="mini-table"><table><thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-    {% endfor %}
-    <p class="fine">这是本地种子数据的实际输出，不是效果图。</p>
-  </section>
-</main>
+    <div class="hero-actions">
+      <a class="button primary" href="/app">打开微光阅读社档案</a>
+      <a class="button ghost" href="/app/versions">看 v1 → v2 改了什么</a>
+      <a class="link-arrow" href="/app/assistant">让 AI 先读通知</a>
+    </div>
+    <p class="hero-note">本地 SQLite · 原文件保存 · 每一次核验都有快照和实际 ZIP</p>
+  </div>
+  <aside class="dossier" aria-label="当前申请摘要">
+    <div class="dossier-head">
+      <div>
+        <div class="over">当前申报 / {{ application.id }}</div>
+        <div class="dossier-title">{{ call.title }}</div>
+        <div class="dossier-funder">{{ call.funder }} · {{ call.version_label }}</div>
+      </div>
+      <div class="deadline-card">
+        <div class="deadline-number">{{ deadline_days }}</div>
+        <div class="deadline-unit">天后截止</div>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat"><strong>{{ counts.required }}</strong><span>应提交</span></div>
+      <div class="stat good"><strong>{{ counts.ok }}</strong><span>齐套</span></div>
+      <div class="stat bad"><strong>{{ counts.missing }}</strong><span>缺件</span></div>
+      <div class="stat warn"><strong>{{ counts.review }}</strong><span>待核实</span></div>
+    </div>
+    <div class="dossier-foot">
+      <span>{{ summary }}</span>
+      <span>{{ deadline_display }}</span>
+    </div>
+    <div class="packet-tree" style="margin-top:6px;padding-left:0;padding-right:0">
+      {% for group in packet_groups[:3] %}
+      <div class="packet-section" style="padding-left:0;padding-right:0">
+        <div class="packet-folder"><span class="folder-index">{{ "%02d"|format(group.index) }}</span><span class="folder-name">{{ group.name }}</span></div>
+        {% for row in group.rows[:2] %}
+        <div class="packet-files">
+          <div class="packet-file {{ 'missing' if row.status == 'missing' else 'review' if row.status == 'review' else '' }}">{{ row.files|join(' · ') if row.files else '（待补）' }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </aside>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div>
+      <div class="section-kicker">THE WORKBENCH</div>
+      <h2 class="section-title">不是一张清单，是一条能走完的提交路径。</h2>
+    </div>
+    <p class="section-note">从通知原文拆出条件，保留每个条件的原文依据、负责人和附件；版本变了，旧确认不被覆盖，新影响单独标出。</p>
+  </div>
+  <div class="grid-3">
+    <article class="panel">
+      <div class="panel-body">
+        <div class="section-kicker">01 / READ</div>
+        <h3 class="panel-title" style="margin-top:8px">先把通知变成条件</h3>
+        <p class="muted small" style="margin-top:6px">每条材料都有原文句子、条款位置、适用对象和单独截止；首次申请、续期、有合作单位不再混在一张表里。</p>
+        <a class="link-arrow" href="/app/calls/CALL-MICRO-2027-V2" style="margin-top:16px">打开 v2 通知</a>
+      </div>
+    </article>
+    <article class="panel">
+      <div class="panel-body">
+        <div class="section-kicker">02 / BIND</div>
+        <h3 class="panel-title" style="margin-top:8px">把材料绑到人</h3>
+        <p class="muted small" style="margin-top:6px">每个条款有负责人、真实附件、核验状态和确认记录；缺件不是一句“待补”，而是有截止、有责任人的待办。</p>
+        <a class="link-arrow" href="/app/requirements?state=missing" style="margin-top:16px">看 {{ counts.missing }} 项缺件</a>
+      </div>
+    </article>
+    <article class="panel">
+      <div class="panel-body">
+        <div class="section-kicker">03 / PACK</div>
+        <h3 class="panel-title" style="margin-top:8px">生成可提交目录</h3>
+        <p class="muted small" style="margin-top:6px">核对结果直接生成编号文件夹、缺件说明、manifest CSV 与 ZIP；页面、CSV、目录树共享同一快照。</p>
+        <a class="link-arrow" href="/app/checks/CHK-MICRO-2027-R2" style="margin-top:16px">看上次核验单</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="split">
+    <div>
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">THIS APPLICATION</div>
+          <h2 class="section-title">微光阅读社，先把最急的三件事摆出来。</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>编号</th><th>材料</th><th>状态</th><th>负责人</th><th>截止</th><th>说明</th></tr></thead>
+          <tbody>
+          {% for item in items if item.applies and item.status in ('missing','review') %}
+          <tr>
+            <td class="num">{{ item.code }}</td>
+            <td><a href="/app/requirements/{{ item.id }}">{{ item.title }}</a></td>
+            <td><span class="badge {{ item.tone }}">{{ item.status_label }}</span></td>
+            <td>{{ item.owner or '缺负责人' }}</td>
+            <td class="muted-cell">{{ item.due_display }}</td>
+            <td class="muted-cell wrap">{{ item.reasons|join('；') }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="hero-note">只列应提交且需要动作的项目；可选材料不挤进缺件数。</p>
+    </div>
+    <aside class="panel">
+      <div class="panel-head"><span class="panel-title">当前边界</span><span class="badge outline">本地</span></div>
+      <div class="panel-body">
+        <div class="detail-list">
+          <div class="detail-row"><span class="k">申请类型</span><span class="v">{{ application.type_label }}</span></div>
+          <div class="detail-row"><span class="k">合作单位</span><span class="v">{{ '有' if application.has_partner else '无' }}</span></div>
+          <div class="detail-row"><span class="k">计划提交</span><span class="v">{{ target_display }}</span></div>
+          <div class="detail-row"><span class="k">截止时区</span><span class="v">{{ timezone }}</span></div>
+          <div class="detail-row"><span class="k">无负责人</span><span class="v">{{ counts.no_owner }} 项</span></div>
+          <div class="detail-row"><span class="k">可选未交</span><span class="v">{{ counts.optional_open }} 项</span></div>
+        </div>
+        <div class="callout warn mt-16"><strong>已录条件不等于法律意见。</strong>系统只核对本次已录条款与已上传附件；原件、盖章页和申报系统最终校验仍需人工完成。</div>
+      </div>
+    </aside>
+  </div>
+</section>
 {% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ rec.id }} · 旧版记录{% endblock %}
+{% block crumb %}<a href="/app/legacy">旧版核对</a> / {{ rec.id }}{% endblock %}
+{% block content %}
+{% set result = rec.result %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">LEGACY RECORD / {{ rec.id }}</div>
+    <h1 class="entity-title">{{ result.title }}</h1>
+    <div class="entity-meta"><span>{{ result.summary }}</span><span>{{ rec.created_at[:16] }}</span><span class="badge {{ 'good' if rec.status == 'ok' else 'warn' }}">{{ rec.status }}</span></div>
+  </div>
+  <div class="entity-actions"><a class="button ghost small" href="/app/legacy/records/{{ rec.id }}.csv">下载 CSV</a><a class="button ghost small" href="/app/legacy/records/{{ rec.id }}.md">下载 MD</a><a class="button ghost small" href="/app/legacy">回旧版</a></div>
+</section>
+
+<div class="grid-4 mt-24">
+  {% for metric in result.metrics %}
+  <div class="panel"><div class="panel-body"><div class="section-kicker">{{ metric.label }}</div><div style="font-family:var(--serif);font-size:26px;margin-top:4px">{{ metric.value }}</div></div></div>
+  {% endfor %}
+</div>
+
+{% for section in result.sections %}
+<section class="section">
+  <div class="section-head"><div><div class="section-kicker">SECTION {{ loop.index }}</div><h2 class="section-title" style="font-size:22px">{{ section.heading }}</h2></div></div>
+  {% if section.type == 'table' %}
+  <div class="table-wrap"><table class="table"><thead><tr>{% for column in section.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  {% elif section.type == 'list' %}
+  <div class="panel"><div class="panel-body"><ul>{% for item in section['items'] %}<li>{{ item }}</li>{% endfor %}</ul></div></div>
+  {% else %}
+  <div class="source-quote">{{ section.text }}</div>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

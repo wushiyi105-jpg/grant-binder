@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}核验记录 · {{ p.cn }}{% endblock %}
+{% block crumb %}核验记录{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">SUBMISSION CHECKS / {{ checks|length }} RECORDS</div>
+    <h1 class="entity-title">核验记录</h1>
+    <div class="entity-meta"><span>每次核验都是一个快照</span><span>可下载 CSV / MD / ZIP</span><span>申请改动后仍保留旧结果</span></div>
+  </div>
+  <div class="entity-actions"><form method="post" action="/app/checks/new"><button class="button primary small" type="submit">重新核验当前申请</button></form><a class="button ghost small" href="/app">回总览</a></div>
+</section>
+
+{% if checks %}
+<div class="table-wrap mt-24">
+  <table class="table">
+    <thead><tr><th>核验单</th><th>申请版本</th><th>结论</th><th>时间</th><th>计数</th><th>状态</th><th></th></tr></thead>
+    <tbody>
+    {% for check in checks %}
+    <tr>
+      <td><a class="mono" href="/app/checks/{{ check.id }}" style="font-weight:600">{{ check.id }}</a><div class="muted-cell">{{ check.snapshot.application.applicant_name if check.snapshot and check.snapshot.application else '—' }}</div></td>
+      <td>r{{ check.application_revision }}</td>
+      <td class="wrap">{{ check.summary }}</td>
+      <td class="nowrap">{{ check.checked_display or check.checked_at }}</td>
+      <td class="muted-cell">{{ check.counts.ok }} 齐 / {{ check.counts.missing }} 缺 / {{ check.counts.review }} 核实</td>
+      <td><span class="badge {{ 'good' if check.status == 'ready' else 'warn' }}">{{ '可提交' if check.status == 'ready' else '待处理' }}</span></td>
+      <td class="actions"><a class="button small ghost" href="/app/checks/{{ check.id }}">打开</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">还没有核验记录<small>回到总览点“检查并生成”</small></div>
+{% endif %}
+<p class="hero-note">核验记录不会因为之后改了附件或确认而改变；需要最新结论时重新核验，旧记录仍可复盘。</p>
+{% endblock %}

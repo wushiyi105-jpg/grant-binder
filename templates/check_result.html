@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ check.id }} · 核验单{% endblock %}
+{% block crumb %}<a href="/app/checks">核验记录</a> / {{ check.id }}{% endblock %}
+{% block content %}
+<section class="check-head">
+  <div>
+    <div class="entity-kicker">SUBMISSION CHECK / SNAPSHOT r{{ check.application_revision }}</div>
+    <h1 class="check-title">{{ application.applicant_name }}<br><span class="muted">材料核对单</span></h1>
+    <div class="check-meta">
+      <span>核验单 <strong class="mono">{{ check.id }}</strong></span>
+      <span>通知 <strong>{{ call.version_label }}</strong></span>
+      <span>申请 <strong>r{{ check.application_revision }}</strong></span>
+      <span>核验时间 <strong>{{ check.checked_display or check.checked_at }}</strong></span>
+      <span>截止 <strong>{{ snapshot.deadline_at[:16] }}</strong></span>
+      <span>时区 <strong>{{ snapshot.timezone }}</strong></span>
+    </div>
+  </div>
+  <div class="check-actions">
+    <a class="button ghost small" href="/app/checks/{{ check.id }}.csv">下载 manifest CSV</a>
+    <a class="button ghost small" href="/app/checks/{{ check.id }}.md">下载核对表 MD</a>
+    <a class="button primary small" href="/app/checks/{{ check.id }}/pack.zip">下载材料包 ZIP</a>
+    <a class="button ghost small" href="/app/checks">全部核验</a>
+  </div>
+</section>
+
+<div class="check-summary">
+  <div>
+    <div class="summary-text">{{ snapshot.summary }}</div>
+    <div class="summary-note">这是 {{ check.checked_at }} 的快照，不改写后续确认；下载材料包与页面使用同一份结果。</div>
+  </div>
+  <div class="summary-counts">
+    <div class="summary-count good"><strong>{{ counts.ok }}</strong><span>齐套</span></div>
+    <div class="summary-count bad"><strong>{{ counts.missing }}</strong><span>缺件</span></div>
+    <div class="summary-count warn"><strong>{{ counts.review }}</strong><span>待核实</span></div>
+    <div class="summary-count"><strong>{{ counts.optional_open }}</strong><span>可选</span></div>
+    <div class="summary-count"><strong>{{ counts.no_owner }}</strong><span>无负责人</span></div>
+  </div>
+</div>
+
+<div class="section-head" style="margin-top:24px;margin-bottom:12px"><div><div class="section-kicker">ACTUAL DIRECTORY</div><h2 class="section-title" style="font-size:23px">实际提交目录</h2></div><span class="badge outline">{{ rows|length }} 个材料夹</span></div>
+<div class="table-wrap">
+  <table class="table check-table">
+    <thead><tr><th>序号</th><th>材料</th><th>状态</th><th>目录</th><th>文件</th><th>说明</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="num">{{ loop.index }}</td>
+      <td><span class="mono">{{ row.code }}</span> {{ row.title }}<div class="muted-cell">{{ row.type_label }} · {{ row.applies_label }}</div></td>
+      <td><span class="badge {{ 'bad' if row.status == 'missing' else 'warn' if row.status == 'review' else 'good' if row.status == 'ok' else 'muted' }}">{{ row.status_label }}</span></td>
+      <td class="muted-cell wrap">{{ row.folder }}</td>
+      <td class="muted-cell wrap">{{ row.files|join('；') }}</td>
+      <td class="muted-cell wrap">{{ row.note }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="grid-3 mt-16">
+  <div class="panel"><div class="panel-body" style="text-align:center">
+    <div class="stamp {{ 'ready' if snapshot.ready else 'partial' }}">
+      <span class="stamp-main">{{ '可提交' if snapshot.ready else '待补件' }}</span>
+      <span class="stamp-sub">{{ 'READY TO PACK' if snapshot.ready else 'NOT READY' }}</span>
+    </div>
+    <p class="muted small">核验章来自本次快照：{{ snapshot.summary }}</p>
+  </div></div>
+  <div class="panel"><div class="panel-head"><span class="panel-title">材料包</span><span class="badge outline">ZIP</span></div><div class="panel-body">
+    <p class="muted small">ZIP 内含编号文件夹、每份已上传附件、缺件/待核验说明、manifest.json、submission-manifest.csv 与 submission-checklist.md。</p>
+    <a class="button primary small mt-16" href="/app/checks/{{ check.id }}/pack.zip">下载完整材料包</a>
+    <div class="hint mt-8">文件按固定时间戳打包；同一核验单多次下载字节一致。</div>
+  </div></div>
+  <div class="panel"><div class="panel-head"><span class="panel-title">引用范围</span></div><div class="panel-body"><div class="detail-list">
+    <div class="detail-row"><span class="k">申请</span><span class="v">{{ application.id }} / r{{ check.application_revision }}</span></div>
+    <div class="detail-row"><span class="k">通知</span><span class="v">{{ call.id }}</span></div>
+    <div class="detail-row"><span class="k">附件</span><span class="v">按核验时快照读取</span></div>
+    <div class="detail-row"><span class="k">缺件</span><span class="v">{{ counts.missing }} 项</span></div>
+    <div class="detail-row"><span class="k">待核实</span><span class="v">{{ counts.review }} 项</span></div>
+  </div></div></div>
+</div>
+
+<section class="section">
+  <div class="section-head"><div><div class="section-kicker">PACKET TREE</div><h2 class="section-title">文件夹长什么样</h2></div><span class="muted small">{{ snapshot.application.id }}_v{{ check.application_revision }}</span></div>
+  <div class="grid-2">
+    {% for group in groups %}
+    <div class="packet">
+      <div class="packet-head"><div class="packet-kicker">SECTION {{ "%02d"|format(group.index) }}</div><div class="packet-title">{{ group.name }}</div></div>
+      <div class="packet-tree">
+        {% for row in group.rows %}
+        <div class="packet-section">
+          <div class="packet-folder"><span class="folder-index">↳</span><span class="folder-name">{{ row.code }} {{ row.title }}</span></div>
+          {% for file in row.files %}<div class="packet-file {{ 'missing' if row.status == 'missing' else 'review' if row.status == 'review' else '' }}">{{ file }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="reading-guide">
+  <h3>怎么读这张核验单</h3>
+  <div class="guide-grid">
+    <div class="guide-item"><strong>1 / 先看结论</strong>“可提交”只在应提交材料全部齐套、已人工确认、有负责人且没有待核实时出现；缺件或待核实不会盖章。</div>
+    <div class="guide-item"><strong>2 / 再看目录</strong>缺件夹仍有可打开的说明文件，但不能把说明当成材料提交；上传后需回到条款页核验并确认，再重新生成。</div>
+    <div class="guide-item"><strong>3 / 最后复核</strong>本单只核对已录条件与附件元数据，不判断原件真伪、盖章、签字和申报系统格式；正式提交前仍要人工过一遍。</div>
+  </div>
+</section>
+{% endblock %}

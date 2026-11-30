@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}旧版核对 · {{ p.cn }}{% endblock %}
+{% block crumb %}旧版核对{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">LEGACY CHECKER / KEPT FOR OLD RECORDS</div>
+    <h1 class="entity-title">旧版核对器</h1>
+    <div class="entity-meta"><span>v0.1.1 的 reqs/files 表</span><span>旧记录仍可打开</span><span>新工作流请回总览</span></div>
+  </div>
+  <div class="entity-actions"><a class="button primary small" href="/app">用新工作台</a><a class="button ghost small" href="/app/legacy">刷新</a></div>
+</section>
+
+<div class="callout warn mt-16"><strong>这是兼容入口，不是新流程。</strong>旧版只按 reqs/files 做简单齐套；不处理通知版本、适用条件、负责人和实际目录。历史记录保留在这里，新的申报请从“申报总览”走。</div>
+{% if error %}<div class="error-box mt-16">{{ error }}</div>{% endif %}
+
+<div class="split" style="margin-top:22px">
+  <div class="panel">
+    <div class="panel-head"><span class="panel-title">旧表单</span><span class="badge outline">LEGACY</span></div>
+    <div class="panel-body">
+      <form method="post" action="/app/legacy/run">
+        <div class="field"><label for="reqs">条件（req,required,owner,section,deadline）</label><textarea class="code" id="reqs" name="reqs" rows="9">{{ values.reqs }}</textarea></div>
+        <div class="field mt-16"><label for="files">附件（req,file）</label><textarea class="code" id="files" name="files" rows="5">{{ values.files }}</textarea></div>
+        <div class="field mt-16"><label for="as_of">核对日期</label><input id="as_of" name="as_of" value="{{ values.as_of }}"></div>
+        <div class="form-actions"><button class="button primary" type="submit">跑旧版核对</button><a class="button ghost" href="/app/legacy">重置</a></div>
+      </form>
+    </div>
+  </div>
+  <aside class="stack">
+    <div class="panel"><div class="panel-head"><span class="panel-title">旧记录</span><span class="badge outline">{{ records|length }}</span></div><div class="panel-body">
+      {% if records %}
+      {% for record in records %}
+      <div class="detail-row"><span class="k"><a href="/app/legacy/records/{{ record.id }}">{{ record.id }}</a></span><span class="v">{{ record.status }} · {{ record.summary[:28] }}</span></div>
+      {% endfor %}
+      {% else %}<div class="empty">还没有旧记录<small>跑一次会保存到 records 表</small></div>{% endif %}
+    </div></div>
+    <div class="callout"><strong>迁移兼容。</strong>旧库只有 records 时会先 stamp 0001 再升级；旧记录不会被新表删除。</div>
+  </aside>
+</div>
+{% endblock %}

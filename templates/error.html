@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}出错了 · {{ p.cn }}{% endblock %}
+{% block crumb %}错误{% endblock %}
+{% block content %}
+<section class="hero" style="grid-template-columns:1fr;padding-top:50px">
+  <div>
+    <div class="kicker">ERROR / TRACEABLE FAILURE</div>
+    <h1>这一页<br><em>没有打开。</em></h1>
+    <p class="deck">{{ message or '系统遇到一个未预期的错误。原始数据没有被删除。' }}</p>
+    <div class="hero-actions"><a class="button primary" href="/app">回申报总览</a><a class="button ghost" href="/health">看运行状态</a></div>
+  </div>
+</section>
+{% endblock %}

@@ -1,21 +1,67 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}{{ p.name }}{% endblock %}</title>
-<link rel="stylesheet" href="/static/app.css">
-<style>:root{--bg:{{ p.theme.bg }};--surface:{{ p.theme.surface }};--ink:{{ p.theme.ink }};--muted:{{ p.theme.muted }};--line:{{ p.theme.line }};--accent:{{ p.theme.accent }};--accent2:{{ p.theme.accent2 }};--radius:{{ p.theme.radius }};--body:{{ p.theme.font }};--display:{{ p.theme.serif }}}</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d39">
+  <title>{% block title %}{{ p.name }} · {{ p.cn }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
 </head>
-<body data-layout="{{ p.layout|default('split') }}">
-<header class="top">
-  <a class="brand" href="/"><span class="mark">{{ p.name }}</span><span class="kick">{{ p.kicker }}</span></a>
-  <nav>
-    <a href="/app">工作台</a><a href="/app/records">记录</a><a href="/app/assistant">AI 助手</a><a href="/app/settings/ai">模型设置</a><a href="/help">帮助</a>
-  </nav>
-</header>
-{% block body %}{% endblock %}
-<footer class="foot"><span>{{ p.name }} · v0.1.1</span><span>本地单机 · 数据留在本机</span></footer>
-{% block scripts %}{% endblock %}
+<body>
+{% macro badge(status, label, tone) -%}
+<span class="badge {{ tone }}">{{ label }}</span>
+{%- endmacro %}
+{% macro status_badge(item) -%}
+{{ badge(item.status, item.status_label, item.tone) }}
+{%- endmacro %}
+<div class="app-shell">
+  <aside class="rail">
+    <a class="brand" href="/">
+      <span class="brand-mark">GB</span>
+      <span class="brand-name">Grant Binder<span class="brand-cn">申报材料册</span></span>
+    </a>
+    <div class="rail-note">从通知条款<br>到可提交目录</div>
+    <nav class="nav" aria-label="主导航">
+      <span class="nav-label">工作台</span>
+      <a href="/app" class="{{ 'active' if active == 'workbench' else '' }}">申报总览 <span class="n">01</span></a>
+      <a href="/app/requirements" class="{{ 'active' if active == 'requirements' else '' }}">条款与缺件 <span class="n">02</span></a>
+      <a href="/app/attachments" class="{{ 'active' if active == 'attachments' else '' }}">附件档案 <span class="n">03</span></a>
+      <a href="/app/checks" class="{{ 'active' if active == 'checks' else '' }}">核验记录 <span class="n">04</span></a>
+      <span class="nav-label">版本与申请</span>
+      <a href="/app/calls" class="{{ 'active' if active == 'calls' else '' }}">通知版本 <span class="n">05</span></a>
+      <a href="/app/versions" class="{{ 'active' if active == 'versions' else '' }}">版本差异 <span class="n">06</span></a>
+      <a href="/app/application" class="{{ 'active' if active == 'application' else '' }}">申请设置 <span class="n">07</span></a>
+      <span class="nav-label">工具</span>
+      <a href="/app/assistant" class="{{ 'active' if active == 'assistant' else '' }}">AI 读通知 <span class="n">08</span></a>
+      <a href="/app/legacy" class="{{ 'active' if active == 'legacy' else '' }}">旧版核对 <span class="n">09</span></a>
+      <a href="/app/settings" class="{{ 'active' if active == 'settings' else '' }}">设置 <span class="n">10</span></a>
+    </nav>
+    <div class="rail-foot">
+      <strong>本地优先 · SQLite</strong>
+      版本 {{ p.version }}<br>
+      <span class="dot">●</span> 申请与附件不出本机
+    </div>
+  </aside>
+  <main class="sheet">
+    <div class="topbar">
+      <div class="crumb">
+        <a href="/">Grant Binder</a><span class="slash">/</span>
+        {% block crumb %}申报材料册{% endblock %}
+      </div>
+      <div class="top-actions">
+        <span class="version-chip">v{{ p.version }} · LOCAL</span>
+        <a class="user-chip" href="/app/me"><span class="avatar">本</span><span class="name">本机档案</span></a>
+        <a class="user-chip" href="/help">帮助</a>
+      </div>
+    </div>
+    {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+    {% if notice %}<div class="flash">{{ notice }}</div>{% endif %}
+    {% block content %}{% endblock %}
+    <footer class="footer">
+      <span>{{ p.name }} · {{ p.cn }} · v{{ p.version }}</span>
+      <span><a href="/app/legacy">旧版核对器</a> · <a href="/help">使用说明</a> · <a href="/health">运行状态</a></span>
+    </footer>
+  </main>
+</div>
 </body>
 </html>

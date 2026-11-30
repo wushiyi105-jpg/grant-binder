@@ -1,13 +1,41 @@
 {% extends "base.html" %}
-{% block title %}帮助 · {{ p.name }}{% endblock %}
-{% block body %}
-<main class="shell narrow">
-  <section class="hero small"><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1></section>
-  <section class="pad prose">
-    <h3>三步</h3><ol><li>在工作台点「填入样例」，先看一遍结果。</li><li>换成自己的真实单据；错误会指出哪一列、哪一行。</li><li>打开记录页导出 CSV 或 Markdown，带走差异单。</li></ol>
-    <h3>数据在哪</h3><p>默认在 <code>data/{{ p.repo }}.db</code>；可用环境变量改路径。导出的文件由记录页生成，不额外复制隐私字段。</p>
-    <h3>模型没接入</h3><p>AI 助手会退回本地规则建议；所有结果都能在手工表单里改完再保存。模型 Key 由使用者自己配置。</p>
-    <h3>支持</h3><p>在 GitHub 仓开 Issue，附上记录 ID 和复现输入；不要贴 Key 或隐私原文。</p>
-  </section>
-</main>
+{% block title %}帮助 · {{ p.cn }}{% endblock %}
+{% block crumb %}帮助{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">HOW TO USE / SIX STEPS</div>
+    <h1 class="entity-title">怎么开始，<br>失败了怎么找回。</h1>
+    <div class="entity-meta"><span>本地单用户</span><span>数据不离开本机</span><span>版本 {{ p.version }}</span></div>
+  </div>
+  <div class="entity-actions"><a class="button primary small" href="/app">打开工作台</a><a class="button ghost small" href="/app/settings">设置</a></div>
+</section>
+
+<div class="grid-2 mt-24">
+  <div class="panel"><div class="panel-head"><span class="panel-title">六步走完一次申报</span></div><div class="panel-body">
+    <ol>
+      <li><strong>读通知：</strong>在“通知版本”打开 v2，先看截止时区、原文和被拆出的条款。</li>
+      <li><strong>定申请：</strong>在“申请设置”填申请类型、有无合作单位、计划提交时间；保存会升版本。</li>
+      <li><strong>绑负责人：</strong>每个条款有负责人；没有负责人的应提交项会在总览显示。</li>
+      <li><strong>传附件：</strong>从条款详情或附件档案上传原文件；上传后状态仍是“待核验”。</li>
+      <li><strong>逐项确认：</strong>核对原件、版本、盖章页后登记确认；确认记录带版本和说明。</li>
+      <li><strong>生成目录：</strong>回总览点“检查并生成”，在核验单下载 manifest CSV、MD 和 ZIP。</li>
+    </ol>
+  </div></div>
+  <div class="panel"><div class="panel-head"><span class="panel-title">常见问题</span></div><div class="panel-body">
+    <div class="callout"><strong>缺件和待核实有什么区别？</strong>缺件是应提交但没有任何附件；待核实是有附件但未核验、已过期、条款有歧义或确认来自旧版本。</div>
+    <div class="callout warn"><strong>为什么版本变化后还显示旧确认？</strong>旧确认是历史证据，不会被删；只有变化条款会标“需复核”，需要重新确认。</div>
+    <div class="callout bad"><strong>为什么下载不了？</strong>先确认核验单存在；如果附件原文件被移走，ZIP 会写入“原文件未找到”说明而不是伪造内容。</div>
+    <div class="callout"><strong>能不用 AI 吗？</strong>能。手动新建通知、粘贴条款 CSV、上传附件、核验和导出是完整流程；AI 只是预填。</div>
+  </div></div>
+</div>
+
+<section class="section">
+  <div class="section-head"><div><div class="section-kicker">SAFE BOUNDARIES</div><h2 class="section-title">它不做什么</h2></div></div>
+  <div class="grid-3">
+    <div class="callout warn"><strong>不替代律师或资助方解释。</strong>“已录条件”只来自你保存的通知文本；条款歧义会进入待核实。</div>
+    <div class="callout warn"><strong>不判断原件真伪。</strong>SHA-256 只能证明文件未被替换，不能证明盖章、签字或内容真实。</div>
+    <div class="callout warn"><strong>不替你在申报系统提交。</strong>材料包是本地目录，最终上传、格式校验和回执仍由你在官方系统完成。</div>
+  </div>
+</section>
 {% endblock %}

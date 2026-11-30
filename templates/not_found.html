@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}没有这一页 · {{ p.cn }}{% endblock %}
+{% block crumb %}404{% endblock %}
+{% block content %}
+<section class="hero" style="grid-template-columns:1fr;padding-top:50px">
+  <div>
+    <div class="kicker">404 / NOT IN THIS BINDER</div>
+    <h1>这份档案夹里<br><em>没有这一页。</em></h1>
+    <p class="deck">{{ message or '链接可能已经过期，或者这个材料还没有被建立。' }}</p>
+    <div class="hero-actions"><a class="button primary" href="/app">回申报总览</a><a class="button ghost" href="/app/requirements">看条款与缺件</a><a class="button ghost" href="/help">查使用说明</a></div>
+  </div>
+</section>
+{% endblock %}

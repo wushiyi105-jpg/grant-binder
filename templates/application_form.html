@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}编辑申请 · {{ application.applicant_name }}{% endblock %}
+{% block crumb %}<a href="/app/application">申请设置</a> / 编辑{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">APPLICATION CONTROL / EDIT</div>
+    <h1 class="entity-title">编辑申请设置</h1>
+    <div class="entity-meta"><span>当前 r{{ application.revision }}</span><span>保存会创建新版本</span><span>另一个页面改过会拒绝覆盖</span></div>
+  </div>
+</section>
+
+<div class="split" style="margin-top:24px">
+  <div class="panel">
+    <div class="panel-head"><span class="panel-title">申报主体与提交计划</span><span class="badge outline">r{{ application.revision }}</span></div>
+    <div class="panel-body">
+      <form method="post" action="/app/application/edit">
+        <input type="hidden" name="application_id" value="{{ application.id }}">
+        <input type="hidden" name="base_revision" value="{{ application.revision }}">
+        <div class="form-grid">
+          <div class="field full"><label for="applicant_name">申报主体</label><input id="applicant_name" name="applicant_name" value="{{ form.applicant_name }}" required></div>
+          <div class="field">
+            <label for="applicant_type">申请类型</label>
+            <select id="applicant_type" name="applicant_type">
+              <option value="first_time" {{ 'selected' if form.applicant_type == 'first_time' else '' }}>首次申请</option>
+              <option value="renewal" {{ 'selected' if form.applicant_type == 'renewal' else '' }}>续期申请</option>
+            </select>
+            <div class="hint">首次申请会多出“首次申请声明”条件。</div>
+          </div>
+          <div class="field"><label for="submission_channel">提交渠道</label><select id="submission_channel" name="submission_channel">
+            <option value="online" {{ 'selected' if form.submission_channel == 'online' else '' }}>线上系统</option>
+            <option value="email" {{ 'selected' if form.submission_channel == 'email' else '' }}>邮件</option>
+            <option value="in_person" {{ 'selected' if form.submission_channel == 'in_person' else '' }}>现场递交</option>
+          </select></div>
+          <div class="field"><label for="target_submit_at">计划提交时间</label><input id="target_submit_at" name="target_submit_at" type="datetime-local" value="{{ form.target_local }}" required><div class="hint">按 {{ timezone }} 解释；早于通知截止。</div></div>
+          <div class="field"><label>合作单位</label><label class="checkline"><input type="checkbox" name="has_partner" value="1" {{ 'checked' if form.has_partner else '' }}>有合作单位，需交合作意向书</label></div>
+          <div class="field full"><label for="notes">备注</label><textarea id="notes" name="notes" rows="4">{{ form.notes }}</textarea></div>
+        </div>
+        <div class="form-actions"><button class="button primary" type="submit">保存新版本</button><a class="button ghost" href="/app/application">取消</a></div>
+      </form>
+    </div>
+  </div>
+  <aside class="stack">
+    <div class="callout warn"><strong>不要为了“看起来齐套”改申请类型。</strong>条件必须与真实申报主体一致；系统按申请类型和合作单位重算适用条款。</div>
+    <div class="panel"><div class="panel-head"><span class="panel-title">当前版本</span></div><div class="panel-body"><div class="detail-list">
+      <div class="detail-row"><span class="k">申请编号</span><span class="v mono">{{ application.id }}</span></div>
+      <div class="detail-row"><span class="k">当前版本</span><span class="v">r{{ application.revision }}</span></div>
+      <div class="detail-row"><span class="k">通知</span><span class="v">{{ call.title }}</span></div>
+      <div class="detail-row"><span class="k">依据</span><span class="v">{{ call.version_label }}</span></div>
+    </div></div></div>
+  </aside>
+</div>
+{% endblock %}

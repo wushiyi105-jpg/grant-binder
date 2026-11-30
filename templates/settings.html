@@ -1,24 +1,44 @@
 {% extends "base.html" %}
-{% block title %}设置 · {{ p.name }}{% endblock %}
-{% block body %}
-<section class="pagehead">
-  <p class="eyebrow">本机设置</p>
-  <h1>先确认称呼和单位。</h1>
-  <p class="lede">这些设置只保存在本机 data/settings.json；模型 Key 单独加密，不写进这个文件的可读字段。</p>
+{% block title %}设置 · {{ p.cn }}{% endblock %}
+{% block crumb %}设置{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">LOCAL SETTINGS / NOT CLOUD SYNC</div>
+    <h1 class="entity-title">设置</h1>
+    <div class="entity-meta"><span>单用户</span><span>SQLite</span><span>模型 Key 加密</span></div>
+  </div>
+  <div class="entity-actions"><a class="button ghost small" href="/app/me">本机档案</a><a class="button ghost small" href="/help">使用说明</a></div>
 </section>
-<section class="grid two">
-  <article class="card">
-    <h2>工作资料</h2>
-    <form method="post" action="/app/settings">
-      <label>显示名<input name="display_name" value="{{ settings.display_name }}"></label>
-      <label>默认单位<input name="unit" value="{{ settings.unit }}"></label>
-      <div class="actionline"><button class="btn" type="submit">保存</button></div>
-    </form>
-  </article>
-  <article class="card">
-    <div class="cardhead"><h2>模型连接</h2><a class="textlink" href="/app/settings/ai">打开模型设置</a></div>
-    <p class="muted">{% if ai.configured %}已配置 {{ ai.model }}{% if ai.verified %}，已验证{% endif %}。{% else %}尚未配置完整。{% endif %}</p>
-    <p class="muted">Key 以 Fernet 密文保存，页面只显示末四位。</p>
-  </article>
-</section>
+
+{% if saved %}<div class="success-box mt-16">设置已保存。</div>{% endif %}
+<div class="grid-2 mt-24">
+  <div class="panel">
+    <div class="panel-head"><span class="panel-title">本机身份</span><span class="badge outline">LOCAL</span></div>
+    <div class="panel-body">
+      <form method="post" action="/app/settings">
+        <div class="form-grid">
+          <div class="field"><label for="display_name">显示名</label><input id="display_name" name="display_name" value="{{ settings.display_name }}" required></div>
+          <div class="field"><label for="unit">单位</label><input id="unit" name="unit" value="{{ settings.unit }}"></div>
+          <div class="field full"><label for="timezone">默认时区</label><input id="timezone" name="timezone" value="{{ settings.timezone }}"><div class="hint">新建通知默认使用；每条通知仍保存自己的截止时区。</div></div>
+        </div>
+        <div class="form-actions"><button class="button primary" type="submit">保存设置</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><span class="panel-title">数据与模型</span></div>
+    <div class="panel-body">
+      <div class="detail-list">
+        <div class="detail-row"><span class="k">数据库</span><span class="v mono">data/grant-binder.db</span></div>
+        <div class="detail-row"><span class="k">附件目录</span><span class="v mono">data/attachments/</span></div>
+        <div class="detail-row"><span class="k">设置</span><span class="v mono">data/settings.json</span></div>
+        <div class="detail-row"><span class="k">模型</span><span class="v">{{ '已配置' if ai.configured else '未配置' }}</span></div>
+        <div class="detail-row"><span class="k">Key</span><span class="v">{{ ai.key_mask }}</span></div>
+      </div>
+      <a class="button ghost small mt-16" href="/app/settings/ai">模型与 Key</a>
+      <div class="callout warn mt-16">导出材料包前，申请、附件和设置都只在本机；把 ZIP 发给别人前请自行确认其中没有不该外发的附件。</div>
+    </div>
+  </div>
+</div>
 {% endblock %}

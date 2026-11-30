@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}条款与缺件 · {{ application.applicant_name }}{% endblock %}
+{% block crumb %}条款与缺件{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">REQUIREMENTS / {{ call.version_label }}</div>
+    <h1 class="entity-title">条款与缺件</h1>
+    <div class="entity-meta">
+      <span>{{ counts.applicable }} 项适用</span>
+      <span>{{ counts.missing }} 缺件</span>
+      <span>{{ counts.review }} 待核实</span>
+      <span>{{ counts.no_owner }} 无负责人</span>
+      <span>截止 {{ deadline_display }}</span>
+    </div>
+  </div>
+  <div class="entity-actions">
+    <a class="button ghost small" href="/app/attachments/new">上传附件</a>
+    <form method="post" action="/app/checks/new"><input type="hidden" name="application_id" value="{{ application.id }}"><button class="button primary" type="submit">生成核验</button></form>
+  </div>
+</section>
+
+<nav class="filter-tabs" aria-label="条款筛选">
+  <a class="{{ 'active' if filter_state == 'all' else '' }}" href="/app/requirements">全部 <span class="count">{{ counts.applicable }}</span></a>
+  <a class="{{ 'active' if filter_state == 'missing' else '' }}" href="/app/requirements?state=missing">缺件 <span class="count">{{ counts.missing }}</span></a>
+  <a class="{{ 'active' if filter_state == 'review' else '' }}" href="/app/requirements?state=review">待核实 <span class="count">{{ counts.review }}</span></a>
+  <a class="{{ 'active' if filter_state == 'ok' else '' }}" href="/app/requirements?state=ok">已齐套 <span class="count">{{ counts.ok }}</span></a>
+  <a class="{{ 'active' if filter_state == 'optional' else '' }}" href="/app/requirements?state=optional">可选未交 <span class="count">{{ counts.optional_open }}</span></a>
+</nav>
+
+{% if filtered %}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th>编号</th><th>材料与原文</th><th>类型 / 适用</th><th>负责人</th><th>截止</th><th>附件</th><th>状态</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for item in filtered %}
+    <tr>
+      <td class="num">{{ item.code }}</td>
+      <td class="wrap">
+        <a href="/app/requirements/{{ item.id }}" style="font-weight:600">{{ item.title }}</a>
+        <div class="muted-cell" style="margin-top:3px">{{ item.section }} · {{ item.source_location }}</div>
+      </td>
+      <td>{{ item.type_label }}<div class="muted-cell">{{ item.applies_label }}</div></td>
+      <td>{% if item.owner %}{{ item.owner }}{% else %}<span style="color:var(--red)">缺负责人</span>{% endif %}</td>
+      <td class="nowrap">{{ item.due_display }}</td>
+      <td class="nowrap">{{ item.files|length }} 个<div class="muted-cell">{{ '已核验' if item.attachments and item.attachments[0].verified else '待核验' if item.attachments else '未上传' }}</div></td>
+      <td><span class="badge {{ item.tone }}">{{ item.status_label }}</span>{% if item.stale_confirmation %}<div class="muted-cell" style="color:var(--rust);margin-top:3px">旧确认</div>{% endif %}</td>
+      <td class="actions"><a class="button small ghost" href="/app/requirements/{{ item.id }}">处理</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">这个筛选下没有条款<small>换一个状态看看</small></div>
+{% endif %}
+<p class="hero-note">排序：缺件 → 待核实 → 可选未交 → 已齐套；同一状态内按截止日期先后。</p>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}通知版本 · {{ application.applicant_name }}{% endblock %}
+{% block crumb %}通知版本{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">CALL VERSIONS / {{ calls|length }} VERSIONS</div>
+    <h1 class="entity-title">通知版本</h1>
+    <div class="entity-meta"><span>当前申请绑定 {{ application.call_version_id }}</span><span>旧版本只读保留</span><span>版本变化不覆盖确认</span></div>
+  </div>
+  <div class="entity-actions"><a class="button primary small" href="/app/calls/new">导入新通知</a><a class="button ghost small" href="/app/versions">看版本差异</a></div>
+</section>
+
+<div class="call-list mt-24">
+  {% for call in calls %}
+  <article class="call-row">
+    <div class="call-date">{{ call.published_display }}<small>{{ call.deadline_tz }}</small></div>
+    <div>
+      <div class="call-title"><a href="/app/calls/{{ call.id }}">{{ call.title }}</a></div>
+      <div class="call-meta">{{ call.funder }} · {{ call.version_label }} · {{ call.requirement_count }} 条材料</div>
+    </div>
+    <div class="call-deadline">截止 {{ call.deadline_display }}<br><span class="muted">{{ call.deadline_tz }}</span></div>
+    <div class="call-state">
+      <span class="badge {{ 'good' if call.status == 'active' else 'muted' if call.status == 'superseded' else 'warn' }}">{{ '当前版本' if call.status == 'active' else '已归档' if call.status == 'superseded' else '草稿' }}</span>
+      {% if call.id == application.call_version_id %}<div class="muted" style="font-size:9px;margin-top:4px">本申请依据</div>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+<p class="hero-note">当前版本是系统建议新申请使用的最新通知；已存在的申请仍绑定原版本，除非你明确建立新申请或迁移条款。</p>
+{% endblock %}

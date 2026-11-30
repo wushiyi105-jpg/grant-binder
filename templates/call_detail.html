@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ call.title }} · {{ call.version_label }}{% endblock %}
+{% block crumb %}<a href="/app/calls">通知版本</a> / {{ call.version_label }}{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">CALL NOTICE / {{ call.id }}</div>
+    <h1 class="entity-title">{{ call.title }}</h1>
+    <div class="entity-meta">
+      <span>{{ call.funder }}</span><span>{{ call.version_label }}</span><span>发布 {{ call.published_display }}</span><span>截止 {{ call.deadline_display }}（{{ call.deadline_tz }}）</span>
+      <span class="badge {{ 'good' if call.status == 'active' else 'muted' if call.status == 'superseded' else 'warn' }}">{{ '当前版本' if call.status == 'active' else '已归档' if call.status == 'superseded' else '草稿' }}</span>
+    </div>
+  </div>
+  <div class="entity-actions">
+    {% if call.status == 'draft' %}<form method="post" action="/app/calls/{{ call.id }}/activate"><button class="button primary small" type="submit">设为当前版本</button></form>{% endif %}
+    <a class="button ghost small" href="/app/calls">全部版本</a>
+  </div>
+</section>
+
+<div class="entity-body">
+  <div>
+    <div class="source-quote" style="white-space:pre-wrap">{{ call.source_text }}<footer>通知原文 · 逐字保存 · {{ call.id }}</footer></div>
+    <section class="section" style="padding-top:8px">
+      <div class="section-head" style="margin-bottom:10px"><div><div class="section-kicker">REQUIREMENTS</div><h2 class="section-title" style="font-size:22px">拆出的 {{ requirements|length }} 条材料</h2></div></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>编号</th><th>材料</th><th>类型</th><th>适用</th><th>截止</th><th>负责人</th><th>原文</th></tr></thead>
+        <tbody>
+        {% for req in requirements %}
+        <tr>
+          <td class="num">{{ req.code }}</td>
+          <td><a href="/app/requirements/{{ req.id }}">{{ req.title }}</a><div class="muted-cell">{{ req.section }}</div></td>
+          <td>{{ type_labels.get(req.requirement_type, req.requirement_type) }}</td>
+          <td>{{ applies_labels.get(req.applies_to, req.applies_to) }}</td>
+          <td class="nowrap">{{ req.due_display }}</td>
+          <td>{{ req.owner or '未指定' }}</td>
+          <td class="muted-cell wrap">{{ req.source_location }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <aside class="entity-aside">
+    <div class="panel"><div class="panel-head"><span class="panel-title">版本动作</span></div><div class="panel-body">
+      <div class="detail-list">
+        <div class="detail-row"><span class="k">版本</span><span class="v">{{ call.version_label }}</span></div>
+        <div class="detail-row"><span class="k">状态</span><span class="v">{{ '当前' if call.status == 'active' else '归档' if call.status == 'superseded' else '草稿' }}</span></div>
+        <div class="detail-row"><span class="k">条目</span><span class="v">{{ requirements|length }} 条</span></div>
+        <div class="detail-row"><span class="k">本申请</span><span class="v">{{ '正在使用' if is_current else '未使用' }}</span></div>
+      </div>
+      {% if diff %}<div class="callout warn mt-16">这个版本相对上一版有 {{ diff.affected_ids|length }} 项变化。<a href="/app/versions">看逐项差异</a></div>{% endif %}
+    </div></div>
+    <div class="callout"><strong>归档版本不会消失。</strong>旧通知、旧条款和旧确认都在数据库里，便于复盘“当时为什么这样交”。</div>
+  </aside>
+</div>
+{% endblock %}

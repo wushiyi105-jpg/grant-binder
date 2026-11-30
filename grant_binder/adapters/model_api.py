@@ -1,4 +1,5 @@
 """OpenAI 兼容模型适配器。Key 只在内存中使用，不写日志、不进页面。"""
+
 from __future__ import annotations
 
 import json
@@ -52,10 +53,12 @@ class OpenAICompatibleClient:
         return {"content": content}
 
     def propose_fields(self, text: str) -> dict[str, Any]:
-        result = self._request([
-            {"role": "system", "content": self._prompt()},
-            {"role": "user", "content": text},
-        ])
+        result = self._request(
+            [
+                {"role": "system", "content": self._prompt()},
+                {"role": "user", "content": text},
+            ]
+        )
         content = result["content"]
         if not isinstance(content, str) or not content.strip():
             raise ModelError("empty", "模型没有返回字段内容")

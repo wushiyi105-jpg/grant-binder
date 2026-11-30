@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{{ requirement.code }} {{ requirement.title }} · {{ application.applicant_name }}{% endblock %}
+{% block crumb %}<a href="/app/requirements">{{ requirement.code }} {{ requirement.title }}</a>{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">{{ requirement.section }} / {{ requirement.type_label }} / {{ requirement.applies_label }}</div>
+    <h1 class="entity-title">{{ requirement.title }}</h1>
+    <div class="entity-meta">
+      <span class="mono">{{ requirement.code }}</span>
+      <span>截止 {{ requirement.due_display }}</span>
+      <span>负责人 {{ requirement.owner or '未指定' }}</span>
+      {% if item %}<span class="badge {{ item.tone }}">{{ item.status_label }}</span>{% endif %}
+      {% if requirement.revision > 1 %}<span>条款 r{{ requirement.revision }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="entity-actions">
+    <a class="button ghost small" href="/app/requirements">返回清单</a>
+    <a class="button ghost small" href="/app/calls/{{ call.id }}">看通知 v{{ '2' if 'V2' in call.id else '1' }}</a>
+  </div>
+</section>
+
+<div class="entity-body">
+  <div>
+    {% if item %}
+    <div class="callout {{ 'bad' if item.status == 'missing' else 'warn' if item.status == 'review' else '' }}">
+      <div class="callout-title">{{ item.status_label }}{% if item.stale_confirmation %} · 旧版本确认需复核{% endif %}</div>
+      {% if item.reasons %}<ul>{% for reason in item.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% else %}已上传附件、已人工确认，可以进入提交目录。{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="source-quote">
+      “{{ requirement.source_quote }}”
+      <footer>{{ requirement.source_location }} · 逐字摘录，未改写</footer>
+    </div>
+
+    <section class="section" style="padding-top:8px">
+      <div class="section-head" style="margin-bottom:10px">
+        <div><div class="section-kicker">ATTACHMENTS</div><h2 class="section-title" style="font-size:21px">附件原件</h2></div>
+        <span class="badge outline">{{ attachments|length }} 份</span>
+      </div>
+      {% if attachments %}
+      <div class="attachment-list">
+        {% for att in attachments %}
+        <div class="attachment">
+          <div class="file-icon">TXT</div>
+          <div>
+            <a class="file-name" href="/app/attachments/{{ att.id }}/download">{{ att.filename }}</a>
+            <div class="file-meta">{{ att.size_bytes|filesize }} · SHA {{ att.sha256[:12] }}… · {{ '已核验' if att.verified else '待核验' }}{% if att.expires_at %} · 有效期至 {{ att.expires_at }}{% endif %}</div>
+            {% if att.note %}<div class="file-meta" style="color:var(--rust)">{{ att.note }}</div>{% endif %}
+          </div>
+          <div class="file-actions">
+            <a class="button small ghost" href="/app/attachments/{{ att.id }}/download">下载</a>
+            <form method="post" action="/app/attachments/{{ att.id }}/verify">
+              <input type="hidden" name="back" value="/app/requirements/{{ requirement.id }}">
+              <input type="hidden" name="verified" value="{{ '0' if att.verified else '1' }}">
+              <button class="button small {{ 'ghost' if att.verified else 'primary' }}" type="submit">{{ '撤回核验' if att.verified else '核验通过' }}</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty">还没有附件<small>上传后仍需人工确认</small></div>
+      {% endif %}
+      <form class="mt-16" method="post" action="/app/requirements/{{ requirement.id }}/upload" enctype="multipart/form-data">
+        <div class="form-grid">
+          <div class="field full"><label for="file">上传一份材料</label><input id="file" name="file" type="file" required><div class="hint">PDF / DOCX / XLSX / JPG / PNG / TXT，单个不超过 5 MB；上传后状态为待核验。</div></div>
+          <div class="field full"><label for="upload-note">备注</label><input id="upload-note" name="note" placeholder="例如：原件已盖章，扫描件待补"></div>
+        </div>
+        <div class="form-actions"><button class="button primary" type="submit">上传并关联</button></div>
+      </form>
+    </section>
+
+    <section class="section" style="padding-top:24px">
+      <div class="section-head" style="margin-bottom:10px"><div><div class="section-kicker">CONFIRM</div><h2 class="section-title" style="font-size:21px">人工确认</h2></div></div>
+      <div class="callout">确认不是“我看过了”的勾选，它记录确认人、确认时间、当时依据的通知版本和说明。版本变化后旧确认保留，但会标出需复核。</div>
+      <form class="mt-16" method="post" action="/app/requirements/{{ requirement.id }}/confirm">
+        <input type="hidden" name="application_id" value="{{ application.id }}">
+        <input type="hidden" name="base_revision" value="{{ base_revision }}">
+        <div class="form-grid">
+          <div class="field">
+            <label for="state">确认状态</label>
+            <select id="state" name="state">
+              <option value="confirmed" {{ 'selected' if confirmation and confirmation.state == 'confirmed' else '' }}>已确认</option>
+              <option value="open" {{ 'selected' if not confirmation or confirmation.state == 'open' else '' }}>保持待核实</option>
+              {% if requirement.requirement_type != 'required' %}<option value="waived" {{ 'selected' if confirmation and confirmation.state == 'waived' else '' }}>登记豁免</option>{% endif %}
+            </select>
+            <div class="hint">必备材料不能豁免；条件必备/可选材料可登记原因。</div>
+          </div>
+          <div class="field">
+            <label for="actor">确认人</label>
+            <input id="actor" name="actor" value="{{ confirmation.confirmed_by if confirmation else '本机用户' }}">
+          </div>
+          <div class="field full">
+            <label for="note">确认说明</label>
+            <textarea id="note" name="note" rows="3" placeholder="例如：原件已核对，盖章页在第 4 页；v2 新增决算要求，已补交">{{ confirmation.note if confirmation else '' }}</textarea>
+          </div>
+        </div>
+        <div class="form-actions"><button class="button primary" type="submit">保存确认</button><span class="muted small">会更新申请版本号，防止另一个页面覆盖。</span></div>
+      </form>
+    </section>
+  </div>
+
+  <aside class="entity-aside">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">判断依据</span></div>
+      <div class="panel-body">
+        <div class="detail-list">
+          <div class="detail-row"><span class="k">适用条件</span><span class="v">{{ requirement.applies_label }}</span></div>
+          <div class="detail-row"><span class="k">材料类型</span><span class="v">{{ requirement.type_label }}</span></div>
+          <div class="detail-row"><span class="k">单独截止</span><span class="v">{{ requirement.due_display }}</span></div>
+          <div class="detail-row"><span class="k">通知截止</span><span class="v">{{ call.deadline_display }}</span></div>
+          <div class="detail-row"><span class="k">计划提交</span><span class="v">{{ application.target_display }}</span></div>
+          <div class="detail-row"><span class="k">原文位置</span><span class="v">{{ requirement.source_location }}</span></div>
+          <div class="detail-row"><span class="k">条款状态</span><span class="v">{{ '有条件歧义' if requirement.status == 'needs_review' else '已录' }}</span></div>
+        </div>
+        {% if item %}<a class="button ghost small mt-16" href="/app/attachments/new?req={{ requirement.id }}">上传到此条款</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">负责人</span></div>
+      <div class="panel-body">
+        <form method="post" action="/app/requirements/{{ requirement.id }}/owner">
+          <input type="hidden" name="base_revision" value="{{ req_revision }}">
+          <div class="field"><label for="owner">当前负责人</label><input id="owner" name="owner" value="{{ requirement.owner }}" placeholder="姓名或岗位"><div class="hint">条款修订号 r{{ req_revision }}；修改不会抹掉申请确认记录。</div></div>
+          <button class="button primary small mt-8" type="submit">保存负责人</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">确认历史</span><span class="badge outline">{{ events|length }}</span></div>
+      <div class="panel-body">
+        {% if events %}
+        <div class="timeline">
+          {% for event in events %}
+          <div class="event">
+            <span class="event-dot"></span>
+            <div class="event-body"><strong>{{ event.actor }}</strong> · {{ event.state }}<br>{{ event.note }}{% if event.call_version_id %}<span class="event-time">依据 {{ event.call_version_id }} · {{ event.created_at[:16] }}</span>{% endif %}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">还没有确认记录<small>确认后会保留历史</small></div>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,4 +1,5 @@
 """AI 字段草稿：模型只提出候选，保存仍走原校验与正式提交。"""
+
 from __future__ import annotations
 
 from typing import Any
@@ -22,7 +23,9 @@ def _missing_text(item: Any) -> str:
     return str(item)
 
 
-def generate_draft(text: str, client: ModelClient, product_fields: list[dict[str, Any]], model_label: str = "") -> dict[str, Any]:
+def generate_draft(
+    text: str, client: ModelClient, product_fields: list[dict[str, Any]], model_label: str = ""
+) -> dict[str, Any]:
     if not text.strip():
         raise ModelError("empty_input", "请先粘贴或输入需要提取的文字")
     payload = client.propose_fields(text.strip())
@@ -36,15 +39,30 @@ def generate_draft(text: str, client: ModelClient, product_fields: list[dict[str
         if raw is None or str(raw).strip() == "":
             missing.append(f"{spec.get('label', name)}：模型未提供，待确认")
             continue
-        value = str(raw)[:2000]
+        value = str(raw)[: 6000 if name == "requirements_text" else 2000]
         fields[name] = value
-        proposals.append({
-            "field": name,
-            "label": str(spec.get("label", name)),
-            "value": value,
-            "status": "待确认",
-            "source": model_label or "模型输出",
-        })
+        proposals.append(
+            {
+                "field": name,
+                "label": str(spec.get("label", name)),
+                "value": value,
+                "status": "待确认",
+                "source": model_label or "模型输出",
+            }
+        )
+    # 原文由用户提供，不经过模型改写；保留它让新建表单可复核。
+    if "source_text" in allowed and not fields.get("source_text"):
+        fields["source_text"] = text.strip()[:12000]
+        proposals.append(
+            {
+                "field": "source_text",
+                "label": "通知原文",
+                "value": "（用户粘贴的原文，见新建表单）",
+                "status": "原始输入",
+                "source": "用户输入",
+            }
+        )
+        missing = [item for item in missing if not item.startswith("通知原文")]
     for item in extraction.missing:
         text_item = _missing_text(item)
         if text_item and text_item not in missing:

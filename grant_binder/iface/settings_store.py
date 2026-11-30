@@ -1,4 +1,5 @@
 """本机设置：模型 Key 服务端加密、明文迁移与状态分离。"""
+
 from __future__ import annotations
 
 import json
@@ -21,7 +22,13 @@ def _utc_now() -> str:
 class SettingsStore:
     """单用户设置文件。Key 不落明文；页面只拿掩码和配置状态。"""
 
-    def __init__(self, settings_path: Path, secret_path: Path | None = None, default_unit: str = "件", secret_env: str = "GRANT_BINDER_SECRET") -> None:
+    def __init__(
+        self,
+        settings_path: Path,
+        secret_path: Path | None = None,
+        default_unit: str = "件",
+        secret_env: str = "GRANT_BINDER_SECRET",
+    ) -> None:
         self.settings_path = Path(settings_path)
         self.secret_path = Path(secret_path) if secret_path else self.settings_path.parent / ".settings.key"
         self.default_unit = default_unit
@@ -97,14 +104,16 @@ class SettingsStore:
             changed = True
         data.setdefault("display_name", "本机用户")
         data.setdefault("unit", self.default_unit)
+        data.setdefault("timezone", "Asia/Shanghai")
         if changed:
             self._write(data)
         return data
 
-    def save_profile(self, display_name: str, unit: str) -> None:
+    def save_profile(self, display_name: str, unit: str, timezone: str = "Asia/Shanghai") -> None:
         data = self.read()
         data["display_name"] = display_name.strip()[:40] or "本机用户"
         data["unit"] = unit.strip()[:20] or self.default_unit
+        data["timezone"] = timezone.strip()[:48] or "Asia/Shanghai"
         self._write(data)
 
     def save_ai(self, base_url: str, model: str, api_key: str) -> bool:

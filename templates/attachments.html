@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}附件档案 · {{ application.applicant_name }}{% endblock %}
+{% block crumb %}附件档案{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">EVIDENCE FILES / {{ attachments|length }} FILES</div>
+    <h1 class="entity-title">附件档案</h1>
+    <div class="entity-meta"><span>原文件保存在本机</span><span>每份有 SHA-256</span><span>核验状态与条款关联</span><span>{{ counts.missing }} 项缺件</span></div>
+  </div>
+  <div class="entity-actions"><a class="button primary small" href="/app/attachments/new">上传附件</a></div>
+</section>
+
+{% if attachments %}
+<div class="table-wrap mt-24">
+  <table class="table">
+    <thead><tr><th>文件</th><th>关联条款</th><th>大小</th><th>有效期</th><th>核验</th><th>SHA-256</th><th></th></tr></thead>
+    <tbody>
+    {% for att in attachments %}
+    <tr>
+      <td class="wrap"><a href="/app/attachments/{{ att.id }}/download" style="font-weight:600">{{ att.filename }}</a><div class="muted-cell">{{ att.created_display }}</div></td>
+      <td>{{ att.requirement_code }} {{ att.requirement_title }}<div class="muted-cell">{{ att.requirement_status }}</div></td>
+      <td class="nowrap">{{ att.size_bytes|filesize }}</td>
+      <td class="nowrap">{{ att.expires_at or '未登记' }}</td>
+      <td><span class="badge {{ 'good' if att.verified else 'warn' }}">{{ '已核验' if att.verified else '待核验' }}</span></td>
+      <td class="mono muted-cell">{{ att.sha256[:18] }}…</td>
+      <td class="actions">
+        <a class="button small ghost" href="/app/attachments/{{ att.id }}/download">下载</a>
+        <form method="post" action="/app/attachments/{{ att.id }}/verify" style="display:inline">
+          <input type="hidden" name="back" value="/app/attachments">
+          <input type="hidden" name="verified" value="{{ '0' if att.verified else '1' }}">
+          <button class="button small {{ 'ghost' if att.verified else 'primary' }}" type="submit">{{ '撤回' if att.verified else '核验' }}</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">还没有上传过附件<small>从条款详情或这里上传第一份</small></div>
+{% endif %}
+<p class="hero-note">附件核验只代表本机已登记“这份文件与条款匹配”；原件真伪、盖章与申报系统要求仍需人工核对。</p>
+{% endblock %}

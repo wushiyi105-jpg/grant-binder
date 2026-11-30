@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}申请设置 · {{ application.applicant_name }}{% endblock %}
+{% block crumb %}申请设置{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">APPLICATION CONTROL / r{{ application.revision }}</div>
+    <h1 class="entity-title">{{ application.applicant_name }}</h1>
+    <div class="entity-meta">
+      <span>{{ application.type_label }}</span>
+      <span>{{ '有合作单位' if application.has_partner else '无合作单位' }}</span>
+      <span>{{ application.channel_label }}</span>
+      <span>计划提交 {{ application.target_display }}</span>
+      <span>{{ call.version_label }}</span>
+    </div>
+  </div>
+  <div class="entity-actions"><a class="button primary small" href="/app/application/edit">编辑申请设置</a><a class="button ghost small" href="/app">回总览</a></div>
+</section>
+
+<div class="entity-body">
+  <div>
+    <section class="section" style="padding-top:0">
+      <div class="section-head" style="margin-bottom:10px"><div><div class="section-kicker">CONFIRMATIONS</div><h2 class="section-title" style="font-size:22px">逐项确认记录</h2></div><span class="badge outline">{{ confirmations|length }} 条</span></div>
+      {% if confirmations %}
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>条款</th><th>状态</th><th>确认人</th><th>依据版本</th><th>时间</th><th>说明</th></tr></thead>
+        <tbody>
+        {% for confirmation in confirmations %}
+        {% set item = (items | selectattr('id', 'equalto', confirmation.requirement_id) | list | first) %}
+        <tr>
+          <td><a href="/app/requirements/{{ confirmation.requirement_id }}">{{ item.code if item else '—' }} {{ item.title if item else confirmation.requirement_id }}</a></td>
+          <td><span class="badge {{ 'good' if confirmation.state == 'confirmed' else 'warn' if confirmation.state == 'waived' else 'muted' }}">{{ '已确认' if confirmation.state == 'confirmed' else '已豁免' if confirmation.state == 'waived' else '待核实' }}</span></td>
+          <td>{{ confirmation.confirmed_by }}</td>
+          <td class="mono muted-cell">{{ confirmation.confirmed_version_id }}</td>
+          <td class="muted-cell">{{ confirmation.confirmed_at[:16] if confirmation.confirmed_at else '—' }}</td>
+          <td class="muted-cell wrap">{{ confirmation.note or '—' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}<div class="empty">还没有人工确认<small>从条款详情登记第一条</small></div>{% endif %}
+    </section>
+
+    <section class="section">
+      <div class="section-head" style="margin-bottom:10px"><div><div class="section-kicker">AUDIT TRAIL</div><h2 class="section-title" style="font-size:22px">确认历史</h2></div></div>
+      {% if events %}
+      <div class="timeline">
+        {% for event in events %}
+        <div class="event"><span class="event-dot"></span><div class="event-body"><strong>{{ event.actor }}</strong> · {{ event.state }} · {{ event.requirement_id }}<br>{{ event.note }}<span class="event-time">依据 {{ event.call_version_id }} · {{ event.created_at[:16] }}</span></div></div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty">没有历史事件</div>{% endif %}
+    </section>
+  </div>
+
+  <aside class="entity-aside">
+    <div class="panel"><div class="panel-head"><span class="panel-title">申请摘要</span></div><div class="panel-body"><div class="detail-list">
+      <div class="detail-row"><span class="k">申请编号</span><span class="v mono">{{ application.id }}</span></div>
+      <div class="detail-row"><span class="k">通知版本</span><span class="v">{{ call.version_label }}</span></div>
+      <div class="detail-row"><span class="k">截止</span><span class="v">{{ deadline_display }}</span></div>
+      <div class="detail-row"><span class="k">计划提交</span><span class="v">{{ target_display }}</span></div>
+      <div class="detail-row"><span class="k">时区</span><span class="v">{{ timezone }}</span></div>
+      <div class="detail-row"><span class="k">申请版本</span><span class="v">r{{ application.revision }}</span></div>
+      <div class="detail-row"><span class="k">未结事项</span><span class="v">{{ counts.missing }} 缺件 / {{ counts.review }} 待核实</span></div>
+    </div></div></div>
+    <div class="callout warn"><strong>改申请类型会改变适用条件。</strong>续期申请不再要求“首次申请声明”；有/无合作单位会改变合作意向书是否适用。系统会重新判断，不会沿用错误结论。</div>
+  </aside>
+</div>
+{% endblock %}

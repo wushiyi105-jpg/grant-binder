@@ -1,0 +1,147 @@
+[
+  {
+    "file": "01-landing-1280.png",
+    "path": "/",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "Grant Binder · 截止与缺件一眼看清",
+    "h1": "截止还有几天，\n缺的是哪一件。",
+    "overflow": false
+  },
+  {
+    "file": "02-workbench-1280.png",
+    "path": "/app",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "申报总览 · 微光阅读社",
+    "h1": "微光阅读社\n2027 社区文化微光计划",
+    "overflow": false
+  },
+  {
+    "file": "03-requirements-1280.png",
+    "path": "/app/requirements",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "条款与缺件 · 微光阅读社",
+    "h1": "条款与缺件",
+    "overflow": false
+  },
+  {
+    "file": "04-requirement-1280.png",
+    "path": "/app/requirements/REQ-A02",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "A02 上年度活动报告 · 微光阅读社",
+    "h1": "上年度活动报告",
+    "overflow": false
+  },
+  {
+    "file": "05-check-1280.png",
+    "path": "/app/checks/CHK-MICRO-2027-R2",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "CHK-MICRO-2027-R2 · 核验单",
+    "h1": "微光阅读社\n材料核对单",
+    "overflow": false
+  },
+  {
+    "file": "06-calls-1280.png",
+    "path": "/app/calls",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "通知版本 · 微光阅读社",
+    "h1": "通知版本",
+    "overflow": false
+  },
+  {
+    "file": "07-versions-1280.png",
+    "path": "/app/versions",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "版本差异 · 微光阅读社",
+    "h1": "v1 → v2，\n改了什么都标出来。",
+    "overflow": false
+  },
+  {
+    "file": "08-workbench-768.png",
+    "path": "/app",
+    "status": 200,
+    "viewport": "768x900",
+    "sw": 768,
+    "iw": 768,
+    "title": "申报总览 · 微光阅读社",
+    "h1": "微光阅读社\n2027 社区文化微光计划",
+    "overflow": false
+  },
+  {
+    "file": "09-workbench-390.png",
+    "path": "/app",
+    "status": 200,
+    "viewport": "390x900",
+    "sw": 390,
+    "iw": 390,
+    "title": "申报总览 · 微光阅读社",
+    "h1": "微光阅读社\n2027 社区文化微光计划",
+    "overflow": false
+  },
+  {
+    "file": "10-check-390.png",
+    "path": "/app/checks/CHK-MICRO-2027-R2",
+    "status": 200,
+    "viewport": "390x900",
+    "sw": 390,
+    "iw": 390,
+    "title": "CHK-MICRO-2027-R2 · 核验单",
+    "h1": "微光阅读社\n材料核对单",
+    "overflow": false
+  },
+  {
+    "file": "11-404-390.png",
+    "path": "/nope",
+    "status": 404,
+    "viewport": "390x900",
+    "sw": 390,
+    "iw": 390,
+    "title": "没有这一页 · 申报材料册",
+    "h1": "这份档案夹里\n没有这一页。",
+    "overflow": false
+  },
+  {
+    "file": "12-workbench-360.png",
+    "path": "/app",
+    "status": 200,
+    "viewport": "360x900",
+    "sw": 360,
+    "iw": 360,
+    "title": "申报总览 · 微光阅读社",
+    "h1": "微光阅读社\n2027 社区文化微光计划",
+    "overflow": false
+  },
+  {
+    "file": "13-conflict-409-1280.png",
+    "path": "/app/application/edit",
+    "status": 409,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "档案已被改过 · 申报材料册",
+    "h1": "档案已被\n别人改过。",
+    "overflow": false,
+    "has_409": true,
+    "has_conflict": true
+  }
+]
