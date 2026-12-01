@@ -134,4 +134,4 @@ MIT。
 
 ## 作者
 
-shiyi · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 18384198104
+Victoria Parrett · 邮箱 VictoriaParrett@outlook.com
