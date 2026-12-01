@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d39">
+  <title>帮助 · 申报材料册</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+
+<div class="app-shell">
+  <aside class="rail">
+    <a class="brand" href="/">
+      <span class="brand-mark">GB</span>
+      <span class="brand-name">Grant Binder<span class="brand-cn">申报材料册</span></span>
+    </a>
+    <div class="rail-note">从通知条款<br>到可提交目录</div>
+    <nav class="nav" aria-label="主导航">
+      <span class="nav-label">工作台</span>
+      <a href="/app" class="">申报总览 <span class="n">01</span></a>
+      <a href="/app/requirements" class="">条款与缺件 <span class="n">02</span></a>
+      <a href="/app/attachments" class="">附件档案 <span class="n">03</span></a>
+      <a href="/app/checks" class="">核验记录 <span class="n">04</span></a>
+      <span class="nav-label">版本与申请</span>
+      <a href="/app/calls" class="">通知版本 <span class="n">05</span></a>
+      <a href="/app/versions" class="">版本差异 <span class="n">06</span></a>
+      <a href="/app/application" class="">申请设置 <span class="n">07</span></a>
+      <span class="nav-label">工具</span>
+      <a href="/app/assistant" class="">AI 读通知 <span class="n">08</span></a>
+      <a href="/app/legacy" class="">旧版核对 <span class="n">09</span></a>
+      <a href="/app/settings" class="">设置 <span class="n">10</span></a>
+    </nav>
+    <div class="rail-foot">
+      <strong>本地优先 · SQLite</strong>
+      版本 0.1.3<br>
+      <span class="dot">●</span> 申请与附件不出本机
+    </div>
+  </aside>
+  <main class="sheet">
+    <div class="topbar">
+      <div class="crumb">
+        <a href="/">Grant Binder</a><span class="slash">/</span>
+        帮助
+      </div>
+      <div class="top-actions">
+        <span class="version-chip">v0.1.3 · LOCAL</span>
+        <a class="user-chip" href="/app/me"><span class="avatar">本</span><span class="name">本机档案</span></a>
+        <a class="user-chip" href="/help">帮助</a>
+      </div>
+    </div>
+    
+    
+    
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">HOW TO USE / SIX STEPS</div>
+    <h1 class="entity-title">怎么开始，<br>失败了怎么找回。</h1>
+    <div class="entity-meta"><span>本地单用户</span><span>数据不离开本机</span><span>版本 0.1.3</span></div>
+  </div>
+  <div class="entity-actions"><a class="button primary small" href="/app">打开工作台</a><a class="button ghost small" href="/app/settings">设置</a></div>
+</section>
+
+<div class="grid-2 mt-24">
+  <div class="panel"><div class="panel-head"><span class="panel-title">六步走完一次申报</span></div><div class="panel-body">
+    <ol>
+      <li><strong>读通知：</strong>在“通知版本”打开 v2，先看截止时区、原文和被拆出的条款。</li>
+      <li><strong>定申请：</strong>在“申请设置”填申请类型、有无合作单位、计划提交时间；保存会升版本。</li>
+      <li><strong>绑负责人：</strong>每个条款有负责人；没有负责人的应提交项会在总览显示。</li>
+      <li><strong>传附件：</strong>从条款详情或附件档案上传原文件；上传后状态仍是“待核验”。</li>
+      <li><strong>逐项确认：</strong>核对原件、版本、盖章页后登记确认；确认记录带版本和说明。</li>
+      <li><strong>生成目录：</strong>回总览点“检查并生成”，在核验单下载 manifest CSV、MD 和 ZIP。</li>
+    </ol>
+  </div></div>
+  <div class="panel"><div class="panel-head"><span class="panel-title">常见问题</span></div><div class="panel-body">
+    <div class="callout"><strong>缺件和待核实有什么区别？</strong>缺件是应提交但没有任何附件；待核实是有附件但未核验、已过期、条款有歧义或确认来自旧版本。</div>
+    <div class="callout warn"><strong>为什么版本变化后还显示旧确认？</strong>旧确认是历史证据，不会被删；只有变化条款会标“需复核”，需要重新确认。</div>
+    <div class="callout bad"><strong>为什么下载不了？</strong>先确认核验单存在；如果附件原文件被移走，ZIP 会写入“原文件未找到”说明而不是伪造内容。</div>
+    <div class="callout"><strong>能不用 AI 吗？</strong>能。手动新建通知、粘贴条款 CSV、上传附件、核验和导出是完整流程；AI 只是预填。</div>
+  </div></div>
+</div>
+
+<section class="section">
+  <div class="section-head"><div><div class="section-kicker">SAFE BOUNDARIES</div><h2 class="section-title">它不做什么</h2></div></div>
+  <div class="grid-3">
+    <div class="callout warn"><strong>不替代律师或资助方解释。</strong>“已录条件”只来自你保存的通知文本；条款歧义会进入待核实。</div>
+    <div class="callout warn"><strong>不判断原件真伪。</strong>SHA-256 只能证明文件未被替换，不能证明盖章、签字或内容真实。</div>
+    <div class="callout warn"><strong>不替你在申报系统提交。</strong>材料包是本地目录，最终上传、格式校验和回执仍由你在官方系统完成。</div>
+  </div>
+</section>
+
+    <footer class="footer">
+      <span>Grant Binder · 申报材料册 · v0.1.3</span>
+      <span><a href="/app/legacy">旧版核对器</a> · <a href="/help">使用说明</a> · <a href="/health">运行状态</a></span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

@@ -133,7 +133,7 @@
   },
   {
     "file": "13-conflict-409-1280.png",
-    "path": "/app/application/edit",
+    "path": "/app/application/edit (POST stale base_revision=0)",
     "status": 409,
     "viewport": "1280x900",
     "sw": 1280,
@@ -141,7 +141,6 @@
     "title": "档案已被改过 · 申报材料册",
     "h1": "档案已被\n别人改过。",
     "overflow": false,
-    "has_409": true,
-    "has_conflict": true
+    "conflict": true
   }
 ]

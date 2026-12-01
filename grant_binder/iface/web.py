@@ -12,6 +12,7 @@ from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from grant_binder.adapters import db
@@ -172,7 +173,7 @@ async def requirement_upload(request: Request, req_id: str):
     form = await request.form()
     upload = form.get("file")
     try:
-        if upload is None or not getattr(upload, "filename", ""):
+        if not isinstance(upload, UploadFile) or not upload.filename:
             raise DomainError("请选择一个附件文件")
         content = await upload.read()
         service.upload(
@@ -255,7 +256,7 @@ async def attachment_new_post(request: Request):
     req_id = str(form.get("requirement_id") or "")
     upload = form.get("file")
     try:
-        if upload is None or not getattr(upload, "filename", ""):
+        if not isinstance(upload, UploadFile) or not upload.filename:
             raise DomainError("请选择一个附件文件")
         content = await upload.read()
         service.upload(

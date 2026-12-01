@@ -35,6 +35,9 @@ jobs:
       - name: Lint
         run: uv run ruff check .
 
+      - name: Mypy
+        run: uv run --with mypy==1.18.2 mypy grant_binder
+
       - name: Format check
         run: uv run ruff format --check grant_binder migrations tests
 
@@ -153,7 +156,7 @@ jobs:
 
           data = json.loads(Path("health.json").read_text())
           assert data["status"] == "ok", data
-          assert data["version"] == "0.1.2", data
+          assert data["version"] == "0.1.3", data
           assert data["calls"] == 2, data
           assert data["requirements"] == 14, data
           assert data["attachments"] == 5, data

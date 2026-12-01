@@ -450,7 +450,7 @@ def build_packet(
     snapshot: dict[str, Any],
     attachment_contents: dict[str, bytes] | None = None,
     generated_at: str | None = None,
-) -> dict[str, bytes]:
+) -> dict[str, Any]:
     """生成可实际解压的提交目录 ZIP，固定时间戳便于同版本复算。"""
     attachment_contents = attachment_contents or {}
     rows = packet_rows(snapshot["items"])

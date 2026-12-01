@@ -1,8 +1,12 @@
 """产品配置：文案、样例、主题和字段只在这里改。"""
 
-PRODUCT = {
+from __future__ import annotations
+
+from typing import Any
+
+PRODUCT: dict[str, Any] = {
     "name": "Grant Binder",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "scope": "local",
     "slug": "grant-binder",
     "repo": "grant-binder",

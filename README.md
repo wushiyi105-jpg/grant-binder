@@ -96,6 +96,7 @@ FastAPI + Jinja2 + SQLite + SQLAlchemy 2.0 + Alembic + Pydantic + Typer，Python
 ```powershell
 uv run ruff check .
 uv run ruff format --check grant_binder migrations tests
+uv run --with mypy==1.18.2 mypy grant_binder
 uv run pytest
 uv run alembic upgrade head
 ```
@@ -103,6 +104,7 @@ uv run alembic upgrade head
 - 分层：`domain/` 纯规则，`app/` 用例，`ports/` 契约，`adapters/` SQLite/HTTP，`iface/` Web/CLI。
 - 数据库：新库 `alembic upgrade head`；旧 v0.1.1 库只有 `records` 时先 `stamp 0001` 再升级到 `0002`，旧记录保留；测试 `tests/test_migrations.py` 覆盖。
 - Web 与 CLI 共用同一 `app/service` 和同一套快照导出；页面、CSV、ZIP 不会各算一遍。
+- `v0.1.3` 起 CI 跑包级 mypy；20 个源文件 0 问题，修的是返回类型、`PRODUCT` 标注和上传入口的联合类型收窄，业务规则未变。
 
 ## 已知边界
 

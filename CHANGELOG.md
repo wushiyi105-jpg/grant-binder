@@ -1,5 +1,15 @@
 # 变更记录
 
+## 0.1.3 · 2026-12-01
+
+**工程补丁：把包级 mypy 纳入 CI，并修正 11 个真实类型问题；业务规则、迁移、页面与既有样例不变。**
+
+- `domain/completeness.py` 的 `build_packet` 返回类型改为 `dict[str, Any]`，覆盖 packet、manifest、files 三种返回键。
+- `iface/config.py` 的 `PRODUCT` 显式标注 `dict[str, Any]`，让模板与 AI 字段读取有稳定类型。
+- `iface/web.py` 两处上传入口改为 `isinstance(upload, UploadFile)`，拒绝表单里的普通字符串；上传行为不变。
+- CI 新增 `uv run --with mypy==1.18.2 mypy grant_binder`；本地 20 个源文件 0 问题。
+- 版本号同步 `0.1.3`；旧 `v0.1.2` tag/Release 未移动。
+
 ## 0.1.2 · 2026-11-30
 
 **从「采购申报清单 CSV 校验器」重做为「通知版本 → 条件适用性 → 负责人/附件 → 停留时区与截止 → 齐套核验 → 实际提交目录」的完整工作台。**
