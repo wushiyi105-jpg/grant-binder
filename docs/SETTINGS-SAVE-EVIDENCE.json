@@ -1,0 +1,33 @@
+{
+  "before": {
+    "name": "本机用户",
+    "unit": "件",
+    "tz": "Asia/Shanghai"
+  },
+  "post_status": 303,
+  "post_location": "/app/settings?saved=1",
+  "success_text": "设置已保存。",
+  "after_save": {
+    "name": "本机用户",
+    "unit": "件",
+    "tz": "Asia/Shanghai"
+  },
+  "after_refresh": {
+    "name": "本机用户",
+    "unit": "件",
+    "tz": "Asia/Shanghai",
+    "success": false,
+    "sw": 1280,
+    "iw": 1280
+  },
+  "mobile": {
+    "name": "本机用户",
+    "unit": "件",
+    "tz": "Asia/Shanghai",
+    "sw": 390,
+    "iw": 390,
+    "title": "设置 · 申报材料册"
+  },
+  "persisted": true,
+  "mobile_overflow": false
+}

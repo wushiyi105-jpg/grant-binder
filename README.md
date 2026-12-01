@@ -124,7 +124,9 @@ uv run alembic upgrade head
 
 ![手机申报总览 390](assets/shots/09-workbench-390.png)
 
-完整 13 张截图、409 真实冲突和 11.5 秒主流程 GIF 见 `assets/shots/` 与 `docs/UI-EVIDENCE.md`。
+![设置页保存成功 1280](assets/shots/14-settings-saved-1280.png)
+
+完整 16 张截图、设置保存/刷新记录、409 真实冲突和 11.5 秒主流程 GIF 见 `assets/shots/` 与 `docs/UI-EVIDENCE.md`。
 
 ## 许可
 

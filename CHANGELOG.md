@@ -1,5 +1,15 @@
 # 变更记录
 
+## 0.1.4 · 2026-12-01
+
+**证据补件：补设置页桌面/手机截图与“保存后刷新仍保留”的真实记录；业务代码不变。**
+
+- 新增 `assets/shots/14-settings-saved-1280.png`、`15-settings-390.png`、`16-settings-refreshed-1280.png`，均为真实浏览器请求。
+- 新增 `docs/SETTINGS-SAVE-EVIDENCE.json`：`POST /app/settings` 返回 303 到 `?saved=1`，保存后 `本机用户` / `件` / `Asia/Shanghai` 在去掉查询参数重新打开后仍在；390 视口 `scrollWidth=390`。
+- 新增设置保存/刷新回归测试，测试从 25 增至 26。
+- 截图总数 13 → 16；README、UI 证据说明同步。
+- 旧 `v0.1.3` tag/Release 未移动。
+
 ## 0.1.3 · 2026-12-01
 
 **工程补丁：把包级 mypy 纳入 CI，并修正 11 个真实类型问题；业务规则、迁移、页面与既有样例不变。**

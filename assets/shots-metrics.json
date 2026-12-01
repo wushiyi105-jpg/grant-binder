@@ -142,5 +142,38 @@
     "h1": "档案已被\n别人改过。",
     "overflow": false,
     "conflict": true
+  },
+  {
+    "file": "14-settings-saved-1280.png",
+    "path": "/app/settings?saved=1",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "设置 · 申报材料册",
+    "h1": "设置",
+    "overflow": false
+  },
+  {
+    "file": "15-settings-390.png",
+    "path": "/app/settings",
+    "status": 200,
+    "viewport": "390x900",
+    "sw": 390,
+    "iw": 390,
+    "title": "设置 · 申报材料册",
+    "h1": "设置",
+    "overflow": false
+  },
+  {
+    "file": "16-settings-refreshed-1280.png",
+    "path": "/app/settings",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "iw": 1280,
+    "title": "设置 · 申报材料册",
+    "h1": "设置",
+    "overflow": false
   }
 ]

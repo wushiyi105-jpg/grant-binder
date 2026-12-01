@@ -14,6 +14,22 @@ def client() -> TestClient:
     return TestClient(app)
 
 
+def test_settings_save_persists_after_redirect():
+    c = client()
+    saved = c.post(
+        "/app/settings",
+        data={"display_name": "证据档案", "unit": "份", "timezone": "Asia/Shanghai"},
+        follow_redirects=False,
+    )
+    assert saved.status_code == 303
+    assert saved.headers["location"] == "/app/settings?saved=1"
+    page = c.get("/app/settings?saved=1")
+    assert page.status_code == 200
+    assert "设置已保存。" in page.text
+    assert 'value="证据档案"' in page.text
+    assert 'value="份"' in page.text
+
+
 def test_landing_and_workbench_show_real_state():
     c = client()
     home = c.get("/")
