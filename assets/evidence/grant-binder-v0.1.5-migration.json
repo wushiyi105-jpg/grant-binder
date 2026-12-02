@@ -1,0 +1,21 @@
+{
+  "database": "/home/user/Doubao/chats/38456113701982466/grant-binder/dist/migration-v014.db",
+  "from_version": {
+    "version": "0002",
+    "has_grant_reviews": false,
+    "review_rows": null,
+    "indexes": [],
+    "applications": 1
+  },
+  "to_version": {
+    "version": "0003",
+    "has_grant_reviews": true,
+    "review_rows": 0,
+    "indexes": [
+      "ix_grant_reviews_application_id",
+      "sqlite_autoindex_grant_reviews_1"
+    ],
+    "applications": 1
+  },
+  "statement": "先降级到 0002 证明旧库无 grant_reviews，再用同一条 Alembic 链路升级到 0003；升级后索引存在且原申请行未丢失。"
+}

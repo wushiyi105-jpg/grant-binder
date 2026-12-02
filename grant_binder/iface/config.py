@@ -6,7 +6,7 @@ from typing import Any
 
 PRODUCT: dict[str, Any] = {
     "name": "Grant Binder",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "scope": "local",
     "slug": "grant-binder",
     "repo": "grant-binder",

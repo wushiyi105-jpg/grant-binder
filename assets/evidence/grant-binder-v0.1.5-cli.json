@@ -1,0 +1,56 @@
+{
+  "seed": "{\"calls\": 2, \"requirements\": 14, \"attachments\": 5, \"checks\": 1, \"reviews\": 0}",
+  "demo": [
+    "7 项应提交：3 项齐套、2 项缺件、2 项待核实；1 项可选未交。",
+    "",
+    "A01  已齐套    主体资格证明  → 01_资格材料/A01_主体资格证明",
+    "A05  已齐套    首次申请声明  → 01_资格材料/A05_首次申请声明",
+    "A02  待核实    上年度活动报告  → 02_运营材料/A02_上年度活动报告",
+    "A07  待核实    场地使用证明  → 03_项目材料/A07_场地使用证明",
+    "A03  已齐套    项目计划书  → 03_项目材料/A03_项目计划书",
+    "A04  缺材料    预算明细  → 04_财务材料/A04_预算明细",
+    "A06  缺材料    合作单位意向书  → 05_合作材料/A06_合作单位意向书",
+    "A08  可选未交   活动照片（可选）  → 06_展示材料/A08_活动照片（可选）"
+  ],
+  "export": [
+    "核验单：CHK-MICRO-2027-R2",
+    "材料包：/home/user/Doubao/chats/38456113701982466/grant-binder/dist/cli-export/grant-binder-CHK-MICRO-2027-R2.zip (11524 bytes)",
+    "manifest：/home/user/Doubao/chats/38456113701982466/grant-binder/dist/cli-export/submission-manifest.csv",
+    "核对表：/home/user/Doubao/chats/38456113701982466/grant-binder/dist/cli-export/submission-checklist.md",
+    "校验和：/home/user/Doubao/chats/38456113701982466/grant-binder/dist/cli-export/SHA256SUMS.txt"
+  ],
+  "doctor": [
+    "version=0.1.5 status=ok",
+    "calls=2",
+    "requirements=14",
+    "attachments=5",
+    "checks=1",
+    "reviews=0",
+    "database=/home/user/Doubao/chats/38456113701982466/grant-binder/dist/cli-v015.db",
+    "attachments=/home/user/Doubao/chats/38456113701982466/grant-binder/dist/attachments"
+  ],
+  "export_files": [
+    "SHA256SUMS.txt",
+    "check.json",
+    "grant-binder-CHK-MICRO-2027-R2.zip",
+    "submission-checklist.md",
+    "submission-manifest.csv"
+  ],
+  "check_passed": true,
+  "zip_entries": [
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/00_提交说明.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/01_资格材料/A01_主体资格证明/01_主体资格证明_民办非企业登记证书.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/01_资格材料/A05_首次申请声明/05_首次申请声明.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/02_运营材料/A02_上年度活动报告/02_上年度活动报告_2026.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/02_运营材料/A02_上年度活动报告/_待核验说明.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/03_项目材料/A03_项目计划书/03_项目计划书_微光夜读.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/03_项目材料/A07_场地使用证明/07_场地使用证明_滨江馆.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/03_项目材料/A07_场地使用证明/_待核验说明.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/04_财务材料/A04_预算明细/_缺件说明.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/05_合作材料/A06_合作单位意向书/_缺件说明.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/06_展示材料/A08_活动照片（可选）/_待核验说明.txt",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/manifest.json",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/submission-checklist.md",
+    "APP-MICRO-2027_通知 v2 · 延长截止并补充场地证明_r2/submission-manifest.csv"
+  ]
+}

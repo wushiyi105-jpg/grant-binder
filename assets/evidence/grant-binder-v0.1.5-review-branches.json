@@ -1,0 +1,117 @@
+{
+  "generated_at": "2026-12-02T07:20:54+00:00",
+  "base_url": "http://127.0.0.1:8766/v1",
+  "model": "grant-stub-v015",
+  "blocked": {
+    "status": "blocked",
+    "severity": "high",
+    "plan_terminated": "finished",
+    "trace_tools": [
+      "application_context",
+      "blocking_items",
+      "item_context",
+      "submission_basis",
+      "finish"
+    ],
+    "trace_steps": 5,
+    "counts": {
+      "total": 8,
+      "applicable": 8,
+      "required": 7,
+      "ok": 3,
+      "missing": 2,
+      "review": 2,
+      "optional_open": 1,
+      "waived": 0,
+      "not_applicable": 0,
+      "no_owner": 1,
+      "stale": 1
+    },
+    "blocking_ids": [
+      "A04",
+      "A06",
+      "A02",
+      "A07"
+    ],
+    "check_stale": true,
+    "memo_title": "申报复核单 · 微光阅读社 · 阻断待处理",
+    "memo_has_four_sections": true,
+    "memo_has_action": true,
+    "memo_has_unsafe": false,
+    "memo_mentions_cannot_submit": true,
+    "citations": [
+      {
+        "source": "summary",
+        "label": "本机结论",
+        "detail": "7 项应提交：3 项齐套、2 项缺件、2 项待核实；1 项可选未交。"
+      },
+      {
+        "source": "metric:缺件",
+        "label": "计数 · 缺件",
+        "detail": "2"
+      },
+      {
+        "source": "item:A04",
+        "label": "A04 预算明细",
+        "detail": "缺材料；还没有已上传的附件；条款截止 2026-12-17 早于计划提交日"
+      },
+      {
+        "source": "tool:2",
+        "label": "工具 2 · blocking_items",
+        "detail": "{\"blocking_ids\": [\"A04\", \"A06\", \"A02\", \"A07\"], \"blocking_count\": 4, \"items\": [{\"code\": \"A04\", \"title\": \"预算明细\", \"section\": \"财务材料\", \"type_label\": \"必备\", \"applies_label\": \"全部申请者\", \"owner\": \"陈禾\", \"owner_missing\": false, \"due_date\": \"2026-12-17\", \"days_left\": 15, \"status\": \"missing\", \"status_label\": \"缺材料\""
+      }
+    ]
+  },
+  "clean": {
+    "status": "ready",
+    "severity": "none",
+    "plan_terminated": "finished",
+    "trace_tools": [
+      "application_context",
+      "finish"
+    ],
+    "trace_steps": 2,
+    "counts": {
+      "total": 8,
+      "applicable": 8,
+      "required": 7,
+      "ok": 7,
+      "missing": 0,
+      "review": 0,
+      "optional_open": 0,
+      "waived": 0,
+      "not_applicable": 0,
+      "no_owner": 0,
+      "stale": 1
+    },
+    "blocking_ids": [],
+    "check_stale": false,
+    "memo_title": "申报复核单 · 微光阅读社 · 本机齐套",
+    "memo_has_four_sections": true,
+    "memo_has_action": true,
+    "memo_has_unsafe": false,
+    "memo_mentions_cannot_submit": false,
+    "citations": [
+      {
+        "source": "summary",
+        "label": "本机结论",
+        "detail": "7 项应提交：7 项齐套、0 项缺件、0 项待核实；0 项可选未交。"
+      },
+      {
+        "source": "metric:缺件",
+        "label": "计数 · 缺件",
+        "detail": "0"
+      },
+      {
+        "source": "item:A04",
+        "label": "A04 预算明细",
+        "detail": "已齐套"
+      },
+      {
+        "source": "tool:2",
+        "label": "工具 2 · finish",
+        "detail": "{\"finished\": true}"
+      }
+    ]
+  }
+}

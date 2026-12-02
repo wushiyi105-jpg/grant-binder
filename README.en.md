@@ -57,9 +57,15 @@ The ZIP contains numbered section folders, uploaded files, missing/ review notes
 
 ## AI boundary
 
-The assistant only proposes fields from pasted call text. Every proposal is marked "needs confirmation"; nothing is written to the formal application without the user's form submission. If no model is configured, or the request fails, the original text is kept and manual entry still works. API keys are stored locally with Fernet encryption and masked in the UI.
+The assistant does two read-only jobs.
 
-A real model call with a real user key has **not** been verified in this repository. CI never calls a third-party model.
+**Read a call**: it proposes `title / funder / version_label / deadline_* / requirements_text` from pasted call text. Every proposal is marked "needs confirmation"; nothing is written to the formal application without the user's form submission.
+
+**Review the application**: v0.1.5 adds a review judgment, explanation, four-section review memo, and a read-only tool plan. Only the application, call metadata, deadline, counts, requirement status/owner/attachment counts and expiry dates, and the latest check revision are sent. Call body text, `source_quote`, attachment filenames/content, notes, contacts, API keys, base URLs, and local paths are not sent. The model can only use `application_context / blocking_items / item_context / submission_basis / finish`, at most five steps. The domain layer computes a risk floor first, so the model cannot downgrade it; unsafe phrases such as "can submit directly" are blocked. A consent page is required, and memo conflict returns 409 instead of overwriting.
+
+If no model is configured, or the request fails, the original text or consent page is kept and manual entry still works. API keys are stored locally with Fernet encryption and masked in the UI.
+
+A real model call with a real user key has **not** been verified in this repository. CI never calls a third-party model. UI evidence uses a local OpenAI-compatible stub, not a real model quality result.
 
 ## Stack
 

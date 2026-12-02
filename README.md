@@ -18,6 +18,8 @@ Grant Binder 处理的是申报截止前最具体的一刻：通知改过一版�
 
 其中 A02 在 v1 已确认，但 v2 改了截止，旧确认被标为「需复核」；A07 有真实附件，但有效期只到 2026-12-19，早于计划提交日，同时负责人为空；A04/A06 是真实缺件。不是用成功截图倒推出来的结果。
 
+v0.1.5 又在这份真实档案上增加了四项只读 AI 能力：**复核判断、解释、四段式复核单、只读工具规划**。模型只能按 `application_context / blocking_items / item_context / submission_basis / finish` 五个只读工具推进；风险下限由领域层先算，模型不能降级。阻断档案的真实轨迹是 5 步，干净上下文是 2 步；复核单是可编辑的，旧页面保存冲突返回 409。
+
 ## 跑起来
 
 ```powershell
@@ -76,6 +78,8 @@ uv run python -m grant_binder doctor
 | 申请设置 | `/app/application` | 申请类型、合作单位、计划提交时间、409 冲突 |
 | 核验记录 | `/app/checks`、`/app/checks/{id}` | 快照、核验章、目录、CSV/MD/ZIP |
 | AI 读通知 | `/app/assistant` | 只生成待确认候选；不直接写正式档案 |
+| AI 复核确认 | `/app/applications/{id}/review` | 列出会发送/不会发送，勾选后生成复核记录 |
+| 复核单 | `/app/reviews/{id}` | 判断、解释、5 步内工具轨迹、可编辑四段复核单、Markdown 导出 |
 | 旧版核对 | `/app/legacy` | v0.1.1 的 reqs/files 表格核对器仍可用 |
 | 设置 | `/app/settings`、`/app/settings/ai` | 本机身份、时区、模型 Key 密文 |
 | 帮助 | `/help` | 数据位置、恢复方式、边界 |
@@ -83,11 +87,15 @@ uv run python -m grant_binder doctor
 
 ## AI 边界
 
-AI 只做一件事：从通知原文提出 `title / funder / version_label / deadline_* / requirements_text` 候选，每条标「待确认」，并保留用户原文。模型输出不直接落正式表；用户仍需在新建通知表单检查并提交。
+AI 做两类只读工作。
 
-未配置、鉴权失败、限流、超时、JSON 不合法时保留原文，用户可以手填继续；不会用本地规则假装模型成功。模型 Key 用 Fernet 在本机加密保存，页面只显示末四位；保存设置不请求模型，测试连接才发一次最小请求。
+**读通知**：从通知原文提出 `title / funder / version_label / deadline_* / requirements_text` 候选，每条标「待确认」，并保留用户原文。模型输出不直接落正式表；用户仍需在新建通知表单检查并提交。
 
-**真实模型连接没有在本机用真实 Key 验证。** CI 不调用第三方模型；这条只能由用户用自己的 Key 验证。
+**复核本申请**：只发送申请、通知、截止、计数、条款状态、负责人、附件数量与到期日、最近核验单 revision；不发送通知原文、`source_quote`、附件文件名/内容、申请备注、确认备注、联系人、API Key、Base URL 或本机路径。模型只能在五个只读工具内规划，最多 5 步；风险下限由领域层先算，模型不能降级；复核单的行动段由领域动作兜底，出现“可以直接提交”“已经齐套”等表述会被拦截。生成前有确认页，未勾选不生成记录；复核单是可编辑的，旧页面保存冲突返回 409。
+
+未配置、鉴权失败、限流、超时、JSON 不合法时保留原文/确认页，用户可以手填或重试；不会用本地规则假装模型成功。模型 Key 用 Fernet 在本机加密保存，页面只显示末四位；保存设置不请求模型，测试连接才发一次最小请求。
+
+**真实模型连接没有在本机用真实 Key 验证。** CI 不调用第三方模型；UI 证据使用本地 OpenAI 兼容测试桩，不是真实模型质量证据。这条只能由用户用自己的 Key 验证。
 
 ## 工程
 
@@ -102,9 +110,9 @@ uv run alembic upgrade head
 ```
 
 - 分层：`domain/` 纯规则，`app/` 用例，`ports/` 契约，`adapters/` SQLite/HTTP，`iface/` Web/CLI。
-- 数据库：新库 `alembic upgrade head`；旧 v0.1.1 库只有 `records` 时先 `stamp 0001` 再升级到 `0002`，旧记录保留；测试 `tests/test_migrations.py` 覆盖。
+- 数据库：新库 `alembic upgrade head`；旧 v0.1.1 库只有 `records` 时先 `stamp 0001` 再升级；`0002` 增加申报表，`0003` 增加独立复核表 `grant_reviews` 与 `ix_grant_reviews_application_id`；旧记录保留，测试 `tests/test_migrations.py` 覆盖。
 - Web 与 CLI 共用同一 `app/service` 和同一套快照导出；页面、CSV、ZIP 不会各算一遍。
-- `v0.1.3` 起 CI 跑包级 mypy；20 个源文件 0 问题，修的是返回类型、`PRODUCT` 标注和上传入口的联合类型收窄，业务规则未变。
+- `v0.1.3` 起 CI 跑包级 mypy；v0.1.5 为 21 个源文件 0 问题。CI 用 `--cov=grant_binder --cov-fail-under=75`，v0.1.5 本地为 **81.91%**；测试从 26 增至 **36 passed**。
 
 ## 已知边界
 
@@ -112,6 +120,7 @@ uv run alembic upgrade head
 - 只核对已录条款和已上传附件，不替代原件、盖章页和申报系统的最终校验，也不构成法律意见。
 - 真实用户试用、真实模型 Key、弱网、手机键盘展开尚未实测。
 - AI 抽取质量取决于模型和原文；页面展示的是候选，不是已确认事实。
+- AI 复核的风险下限、引用和工具边界有测试与 DOM 证据，但解释质量仍取决于模型；UI 证据使用本地测试桩，不能当成真实模型质量证明。
 - Docker/GHCR、CI 与 Release 以仓库当前提交为准；真实模型和真实用户证据仍为空。
 
 ## 界面证据
@@ -124,9 +133,11 @@ uv run alembic upgrade head
 
 ![手机申报总览 390](assets/shots/09-workbench-390.png)
 
-![设置页保存成功 1280](assets/shots/14-settings-saved-1280.png)
+![AI 复核页 1280](assets/shots/grant-binder-v0.1.5-review-1280.png)
 
-完整 16 张截图、设置保存/刷新记录、409 真实冲突和 11.5 秒主流程 GIF 见 `assets/shots/` 与 `docs/UI-EVIDENCE.md`。
+![AI 复核页手机 390](assets/shots/grant-binder-v0.1.5-review-390.png)
+
+完整 23 张截图、设置保存/刷新记录、申请 409、复核 409 和 11.5 秒主流程 GIF 见 `assets/shots/` 与 `docs/UI-EVIDENCE.md`；v0.1.5 的 7 张截图和 39 项 DOM 检查见 `assets/evidence/grant-binder-v0.1.5-review-ui.json`。
 
 ## 许可
 

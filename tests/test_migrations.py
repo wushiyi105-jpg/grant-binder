@@ -58,6 +58,7 @@ def test_old_records_database_is_stamped_upgraded_and_keeps_records(tmp_path):
     assert "call_versions" in tables
     assert "requirements" in tables
     assert "submission_checks" in tables
+    assert "grant_reviews" in tables
     record = connection.execute("SELECT id, summary FROM records").fetchone()
     assert record == ("legacy-1", "旧版记录仍在")
     assert connection.execute("SELECT COUNT(*) FROM call_versions").fetchone()[0] == 2

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}AI 复核本申请 · {{ review_context.application.name }}{% endblock %}
+{% block crumb %}AI 复核本申请{% endblock %}
+{% block content %}
+<section class="entity-head">
+  <div class="entity-main">
+    <div class="entity-kicker">READ-ONLY REVIEW / {{ review_context.application.id }}</div>
+    <h1 class="entity-title">AI 复核本申请<br><span class="muted">{{ review_context.application.name }} · {{ review_context.call.title }}</span></h1>
+    <div class="entity-meta">
+      <span>申请 r{{ review_context.application.revision }}</span>
+      <span>{{ review_context.call.version_label }}</span>
+      <span>{{ review_context.status_label if review_context.status_label is defined else review_context.status }}</span>
+      <span>只读，不写入申请或核验单</span>
+    </div>
+  </div>
+  <div class="entity-actions">
+    <a class="button ghost small" href="/app">回申请总览</a>
+  </div>
+</section>
+
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+
+<div class="review-consent-grid">
+  <section class="panel">
+    <div class="panel-head"><span class="panel-title">会发送什么</span><span class="badge outline">只读摘要</span></div>
+    <div class="panel-body">
+      <div class="consent-list">
+        <div><strong>申请</strong><span>{{ review_context.application.name }}（{{ review_context.application.id }}），r{{ review_context.application.revision }}，{{ review_context.application.type_label }}</span></div>
+        <div><strong>通知</strong><span>{{ review_context.call.title }} / {{ review_context.call.version_label }}</span></div>
+        <div><strong>计数</strong><span>应提交 {{ review_context.counts.required }}、齐套 {{ review_context.counts.ok }}、缺件 {{ review_context.counts.missing }}、待核实 {{ review_context.counts.review }}、无负责人 {{ review_context.counts.no_owner }}、可选未交 {{ review_context.counts.optional_open }}</span></div>
+        <div><strong>时间</strong><span>截止 {{ review_context.deadline.deadline_display }}（{{ review_context.deadline.timezone }}）；计划提交 {{ review_context.deadline.target_display }}</span></div>
+        <div><strong>核验单</strong><span>{{ review_context.check.id or '尚未生成' }} / r{{ review_context.check.application_revision or '?' }}；{{ '已落后当前申请' if review_context.check_stale else '与当前申请同版' }}</span></div>
+        <div><strong>逐项</strong><span>模型通过只读工具按需读取条款编号、标题、状态、负责人和本机原因，不发送附件。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><span class="panel-title">不会发送</span><span class="badge good">本机保留</span></div>
+    <div class="panel-body">
+      <ul class="consent-no">
+        <li>通知原文、条款原文引用和完整申请备注。</li>
+        <li>附件原文件、文件名、SHA-256 和附件备注。</li>
+        <li>确认人、确认备注、联系人、电话、邮箱或证件信息。</li>
+        <li>模型 Base URL、模型名、API Key、设置文件或本机路径。</li>
+      </ul>
+      <div class="callout warn mt-16">复核单只写入独立复核表，不修改申请、条款、确认或核验单。发现问题仍需经办人按原流程处理。</div>
+    </div>
+  </section>
+</div>
+
+<section class="panel review-consent-panel">
+  <div class="panel-head"><span class="panel-title">开始前确认</span><span class="badge {{ 'good' if ai.configured else 'warn' }}">{{ '模型已配置' if ai.configured else '模型未配置' }}</span></div>
+  <div class="panel-body">
+    {% if ai.configured %}
+    <p class="muted">模型：<span class="mono">{{ ai.model }}</span> · Key：<span class="mono">{{ ai.key_mask }}</span>。本次会生成判断、解释、四段复核单和只读工具轨迹，不会自动提交。</p>
+    {% else %}
+    <div class="callout bad"><strong>还没有可用的模型配置。</strong>先到 <a href="/app/settings/ai">AI 设置</a> 保存 Base URL、模型名和 Key，再回来复核。</div>
+    {% endif %}
+    <form method="post" action="/app/applications/{{ review_context.application.id }}/review" class="consent-form">
+      <label class="check-line">
+        <input type="checkbox" name="confirm_send" value="1" required>
+        <span>我已核对上面的发送范围；本次只读取本机核验摘要，不发送附件原文或密钥。</span>
+      </label>
+      <div class="form-actions">
+        <button class="button primary" type="submit" {{ 'disabled' if not ai.configured else '' }}>开始只读复核</button>
+        <a class="button ghost" href="/app/checks/{{ review_context.check.id }}" {{ 'aria-disabled=true' if not review_context.check.id else '' }}>先看最近核验单</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div><div class="section-kicker">WHAT THE REVIEW WILL SEE</div><h2 class="section-title">当前阻断摘要</h2></div>
+    <p class="section-note">这些是本机已经计算出的阻断，模型不能把它们降级。</p>
+  </div>
+  <div class="grid-2">
+    {% for item in review_context["items"] if item.code in review_context.blocking_ids %}
+    <div class="panel">
+      <div class="panel-body">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+          <strong>{{ item.code }} {{ item.title }}</strong>
+          <span class="badge {{ 'bad' if item.status == 'missing' else 'warn' }}">{{ item.status_label }}</span>
+        </div>
+        <div class="muted small mt-8">{{ item.reasons|join('；') or '需要人工确认' }}</div>
+        <div class="muted small mt-8">负责人：{{ item.owner or '缺负责人' }} · 截止：{{ item.due_date or '无单独截止' }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty">本机没有阻断项<small>仍需要人工确认材料和提交渠道</small></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

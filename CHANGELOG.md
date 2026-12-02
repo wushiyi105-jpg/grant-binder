@@ -1,5 +1,41 @@
 # 变更记录
 
+## 0.1.5 · 2026-12-02
+
+**在 v0.1.4 的申报材料工作台上增加四项只读 AI 复核能力：复核判断、解释、四段式复核单、只读工具规划。**
+
+### 业务
+
+- 新增 `app/review.py`：受控上下文、领域风险下限、5 步只读工具轨迹、引用白名单、四段式复核单。
+- 有缺件、无负责人、旧确认失效、核验单落后当前申请、截止已过时强制 `high`；只有待核实至少 `medium`；只有可选未交 `low`；全齐套且核验单不落后才 `none`。模型只能保持或升高，不能降级。
+- 工具只允许 `application_context / blocking_items / item_context / submission_basis / finish`；未知工具、额外参数、越界条款编号、重复动作都拒绝。阻断档案 5 步，干净上下文 2 步。
+- 引用只允许 `summary`、`metric:<计数>`、`item:<条款编号>`、`tool:<步号>`；解析不到写“来源未定位”。
+- 复核单固定 `## 当前申请`、`## 提交前必须处理`、`## 交给复核人`、`## 边界`；阻断时行动段由领域动作覆盖，拦截“可以直接提交”“已经齐套”等表述。
+
+### 数据与迁移
+
+- 新增 `GrantReview` / `grant_reviews` 表，复核单 revision 独立；旧页面保存冲突返回 409，不覆盖新内容。
+- Alembic `0003_grant_reviews`（`down_revision=0002`），索引 `ix_grant_reviews_application_id`；已实测 `0002 → 0003` 降级/升级，原申请行保留。
+
+### Web
+
+- 新增 `GET/POST /app/applications/{application_id}/review` 确认与生成入口。
+- 新增 `GET /app/reviews/{review_id}` 判断、解释、工具轨迹、可编辑复核单。
+- 新增 `POST /app/reviews/{review_id}/memo`（`base_revision` 冲突 409）、`GET /app/reviews/{review_id}/export.md`。
+- 申请总览右上角新增“AI 复核本申请”；新增 `review_consent.html`、`review.html`，修复复核页 1280/390 横向溢出。
+
+### 测试与证据
+
+- 新增 `tests/test_review.py` 10 项；测试从 26 增至 **36 passed**；coverage **81.91%**（门槛 75%）；mypy 21 源文件 0 问题；ruff check/format 通过。
+- 新增 7 张真实 Chromium 截图，`assets/evidence/grant-binder-v0.1.5-review-ui.json` 的 **39 项 DOM 检查全部 true**；导出 `assets/evidence/grant-binder-v0.1.5-review.md`。
+- 新增阻断/干净分支证据、CLI `seed/demo/export/doctor` 证据、迁移证据。
+- 新增 `docs/AI-CAPABILITIES.md`、`docs/V0.1.5-VERIFICATION.md`、`RELEASE_NOTES_v0.1.5.md`。
+
+### 边界
+
+- UI 证据使用本地 OpenAI 兼容测试桩，不是真实模型质量证据；真实模型 Key、费用、用户试用、资助方系统受理未验证。
+- 不替代原件、盖章页、签字与资助方申报系统的最终校验。
+
 ## 0.1.4 · 2026-12-01
 
 **证据补件：补设置页桌面/手机截图与“保存后刷新仍保留”的真实记录；业务代码不变。**

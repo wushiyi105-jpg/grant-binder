@@ -180,6 +180,22 @@ class AssistantDraft(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
+class GrantReview(Base):
+    __tablename__ = "grant_reviews"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    application_id: Mapped[str] = mapped_column(ForeignKey("applications.id"), index=True)
+    application_revision: Mapped[int] = mapped_column(Integer, default=1)
+    check_id: Mapped[str] = mapped_column(String(40), default="")
+    status: Mapped[str] = mapped_column(String(16), default="blocked")
+    severity: Mapped[str] = mapped_column(String(12), default="high")
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    memo_title: Mapped[str] = mapped_column(String(200), default="")
+    memo_body: Mapped[str] = mapped_column(Text, default="")
+    memo_revision: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 ATTACHMENT_DIR.mkdir(parents=True, exist_ok=True)
 engine = create_engine(f"sqlite:///{DB_PATH}", future=True, connect_args={"check_same_thread": False})
@@ -278,6 +294,14 @@ def _check_dict(row: SubmissionCheck) -> dict[str, Any]:
     data = _as_dict(row)
     data["snapshot"] = row.snapshot or {}
     data["counts"] = row.counts or {}
+    return data
+
+
+def _review_dict(row: GrantReview) -> dict[str, Any]:
+    data = _as_dict(row)
+    data["payload"] = row.payload or {}
+    data["created_at"] = _iso(row.created_at)
+    data["updated_at"] = _iso(row.updated_at)
     return data
 
 
@@ -574,6 +598,7 @@ def reset_database() -> None:
             ConfirmationEvent,
             RequirementConfirmation,
             SubmissionCheck,
+            GrantReview,
             AssistantDraft,
             Attachment,
             Application,
@@ -1017,6 +1042,50 @@ def save_draft(payload: dict[str, Any], draft_id: str) -> str:
     return draft_id
 
 
+def save_review(payload: dict[str, Any], memo_title: str, memo_body: str) -> dict[str, Any]:
+    context = payload.get("context") or {}
+    application = context.get("application") or {}
+    check = context.get("check") or {}
+    with SessionLocal.begin() as db:
+        row = GrantReview(
+            id=f"grant-review-{uuid4().hex[:12]}",
+            application_id=str(application.get("id") or ""),
+            application_revision=int(application.get("revision") or 0),
+            check_id=str(check.get("id") or ""),
+            status=str(payload.get("status") or "blocked"),
+            severity=str(payload.get("severity") or "high"),
+            payload=_jsonable(payload),
+            memo_title=memo_title[:200],
+            memo_body=memo_body[:20000],
+            memo_revision=1,
+        )
+        db.add(row)
+        db.flush()
+        return _review_dict(row)
+
+
+def get_review(review_id: str) -> dict[str, Any]:
+    with SessionLocal() as db:
+        row = db.get(GrantReview, review_id)
+        if row is None:
+            raise NotFound("复核单不存在")
+        return _review_dict(row)
+
+
+def update_review(review_id: str, base_revision: int, memo_title: str, memo_body: str) -> dict[str, Any]:
+    with SessionLocal.begin() as db:
+        row = db.get(GrantReview, review_id)
+        if row is None:
+            raise NotFound("复核单不存在")
+        if row.memo_revision != int(base_revision):
+            raise RevisionConflict("这份复核单已在另一个页面更新，请刷新后再保存。", row.memo_revision)
+        row.memo_title = memo_title.strip()[:200] or row.memo_title
+        row.memo_body = memo_body.strip()[:20000]
+        row.memo_revision += 1
+        row.updated_at = datetime.now(timezone.utc)
+        return _review_dict(row)
+
+
 def get_draft(draft_id: str) -> dict[str, Any] | None:
     with SessionLocal() as db:
         row = db.get(AssistantDraft, draft_id)
@@ -1030,6 +1099,7 @@ def counts_for_health() -> dict[str, int]:
             "requirements": db.scalar(select(func.count()).select_from(Requirement)) or 0,
             "attachments": db.scalar(select(func.count()).select_from(Attachment)) or 0,
             "checks": db.scalar(select(func.count()).select_from(SubmissionCheck)) or 0,
+            "reviews": db.scalar(select(func.count()).select_from(GrantReview)) or 0,
         }
 
 
@@ -1040,6 +1110,7 @@ __all__ = [
     "Requirement",
     "Attachment",
     "Application",
+    "GrantReview",
     "SubmissionCheck",
     "activate_call",
     "application",
@@ -1056,6 +1127,7 @@ __all__ = [
     "create_check",
     "get_draft",
     "get_record",
+    "get_review",
     "init_db",
     "latest_check",
     "legacy_records",
@@ -1067,9 +1139,11 @@ __all__ = [
     "save_confirmation",
     "save_draft",
     "save_legacy",
+    "save_review",
     "seed_database",
     "snapshot",
     "update_application",
     "update_requirement_owner",
+    "update_review",
     "verify_attachment",
 ]

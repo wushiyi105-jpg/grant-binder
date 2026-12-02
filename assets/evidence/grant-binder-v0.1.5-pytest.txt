@@ -1,0 +1,46 @@
+....................................                                     [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/user/Doubao/chats/38456113701982466/grant-binder/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/alembic/config.py:604: 1 warning
+tests/test_ai.py: 4 warnings
+tests/test_domain.py: 11 warnings
+tests/test_migrations.py: 1 warning
+tests/test_review.py: 10 warnings
+tests/test_web.py: 10 warnings
+  /home/user/Doubao/chats/38456113701982466/grant-binder/.venv/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.11-final-0 _______________
+
+Name                                   Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------
+grant_binder/__init__.py                   0      0   100%
+grant_binder/__main__.py                  67     36    46%   24-25, 31-32, 38-58, 67-102
+grant_binder/adapters/__init__.py          0      0   100%
+grant_binder/adapters/db.py              536     43    92%   258-259, 619, 665, 679, 702, 718, 723-724, 733, 760, 765, 768, 772-773, 787-796, 805, 807, 810, 812, 848, 850, 854, 858, 882, 885, 897, 931, 936-937, 987, 1015, 1071, 1079
+grant_binder/adapters/model_api.py        85     63    26%   20-23, 26, 29-32, 35-56, 59-79, 82-102, 105, 111, 119, 127, 133
+grant_binder/app/__init__.py               0      0   100%
+grant_binder/app/assistant.py             46     12    74%   19-23, 30, 67-69, 71-73
+grant_binder/app/review.py               287     46    84%   68, 95-103, 110-113, 198, 200, 202-204, 207, 221, 226, 251, 254, 288-289, 297, 306, 309, 320, 328, 331, 364, 381, 389, 397-398, 413, 425, 434, 449, 456, 466-478, 481, 483
+grant_binder/app/service.py              275     24    91%   33-34, 40-41, 178, 181, 320, 325, 337, 368, 371, 380, 384-385, 387, 389, 397, 409, 412-413, 416-417, 421-422
+grant_binder/domain/__init__.py            0      0   100%
+grant_binder/domain/_base.py              31      2    94%   32, 35
+grant_binder/domain/completeness.py      240     26    89%   52-53, 60, 62, 65, 68-69, 77, 79, 82-83, 95, 98, 103, 112, 114, 181-182, 190-191, 194-195, 201, 207, 428, 483
+grant_binder/domain/engine.py             30      5    83%   16-17, 23-24, 31
+grant_binder/domain/reconcile.py          10      4    60%   12-15
+grant_binder/iface/__init__.py             0      0   100%
+grant_binder/iface/config.py               3      0   100%
+grant_binder/iface/settings_store.py     135     35    74%   19, 43, 45, 52-53, 56-57, 66-67, 74-75, 77, 87-88, 95-101, 135-142, 170-175
+grant_binder/iface/web.py                454    102    78%   47-48, 51-53, 78-79, 87, 150, 196-197, 206-213, 222, 231-236, 248-255, 265-266, 281-282, 300-320, 353-358, 374, 404-405, 423-424, 433-434, 459-460, 468-469, 477-478, 486-487, 496-497, 509-510, 524-525, 535, 553-554, 678-706, 711-712, 754, 763, 779, 788, 794, 799
+grant_binder/ports/__init__.py             0      0   100%
+grant_binder/ports/model_client.py        15      0   100%
+grant_binder/ports/store.py                3      3     0%   3-8
+--------------------------------------------------------------------
+TOTAL                                   2217    401    82%
+Required test coverage of 75% reached. Total coverage: 81.91%
+36 passed, 38 warnings in 10.59s

@@ -1,0 +1,81 @@
+{
+  "application_id": "APP-MICRO-2027",
+  "counts": {
+    "total": 8,
+    "applicable": 8,
+    "required": 7,
+    "ok": 3,
+    "missing": 2,
+    "review": 2,
+    "optional_open": 1,
+    "waived": 0,
+    "not_applicable": 0,
+    "no_owner": 1,
+    "stale": 1
+  },
+  "blocking_ids": [
+    "A04",
+    "A06",
+    "A02",
+    "A07"
+  ],
+  "review_ids": [
+    "A02",
+    "A07"
+  ],
+  "optional_ids": [
+    "A08"
+  ],
+  "check_stale": true,
+  "context_keys": [
+    "actions",
+    "application",
+    "blocking_ids",
+    "call",
+    "check",
+    "check_stale",
+    "counts",
+    "deadline",
+    "deadline_passed",
+    "headline",
+    "items",
+    "optional_ids",
+    "review_ids",
+    "severity_floor",
+    "status",
+    "summary"
+  ],
+  "item_keys": [
+    "applies_label",
+    "attachment_count",
+    "code",
+    "days_left",
+    "due_date",
+    "expires_at",
+    "owner",
+    "owner_missing",
+    "reasons",
+    "section",
+    "stale_confirmation",
+    "status",
+    "status_label",
+    "title",
+    "type_label",
+    "verified_attachment_count"
+  ],
+  "forbidden_keys_absent": {
+    "source_quote": true,
+    "notes": true,
+    "contact": true,
+    "api_key": true,
+    "base_url": true,
+    "local_path": true,
+    "attachment_name": true
+  },
+  "forbidden_values_absent": {
+    "sk-test-v015-1234": true,
+    "07_场地使用证明_滨江馆.txt": true,
+    "滨江市社区文化基金会通知原文": true
+  },
+  "bytes": 5425
+}

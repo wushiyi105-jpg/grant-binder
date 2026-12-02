@@ -17,8 +17,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from grant_binder.adapters import db
 from grant_binder.adapters.model_api import OpenAICompatibleClient
+from grant_binder.app import review as review_app
 from grant_binder.app import service
 from grant_binder.app.assistant import generate_draft
+from grant_binder.app.review import review_markdown
 from grant_binder.domain._base import DomainError, NotFound, RevisionConflict
 from grant_binder.iface.config import PRODUCT
 from grant_binder.iface.settings_store import SettingsError, SettingsStore
@@ -96,6 +98,49 @@ def _save_draft(text: str) -> dict[str, Any]:
     db.save_draft(draft, draft_id)
     draft["draft_id"] = draft_id
     return draft
+
+
+def _consent_context(application_id: str, error: str = "") -> dict[str, Any]:
+    return {
+        "review_context": review_app.build_context(application_id),
+        "ai": settings_store.ai_view(),
+        "error": error,
+        "active": "review",
+    }
+
+
+def _render_review(
+    request: Request,
+    review_id: str,
+    *,
+    draft_title: str = "",
+    draft_body: str = "",
+    base_revision: int | None = None,
+    error: str = "",
+    notice: str = "",
+    status_code: int = 200,
+):
+    record = db.get_review(review_id)
+    payload = record["payload"]
+    context = payload.get("context") or {}
+    return _render(
+        request,
+        "review.html",
+        {
+            "review": record,
+            "context": context,
+            "judgment": payload.get("judgment") or {},
+            "explanation": payload.get("explanation") or {},
+            "trace": payload.get("trace") or [],
+            "draft_title": draft_title or record["memo_title"],
+            "draft_body": draft_body or record["memo_body"],
+            "base_revision": base_revision if base_revision is not None else record["memo_revision"],
+            "error": error,
+            "notice": notice,
+            "active": "review",
+        },
+        status_code=status_code,
+    )
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -442,6 +487,77 @@ def check_detail(request: Request, check_id: str):
         raise HTTPException(404, str(exc)) from exc
     context["active"] = "checks"
     return _render(request, "check_result.html", context)
+
+
+@app.get("/app/applications/{application_id}/review", response_class=HTMLResponse)
+def review_consent(request: Request, application_id: str):
+    try:
+        context = _consent_context(application_id)
+    except NotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return _render(request, "review_consent.html", context)
+
+
+@app.post("/app/applications/{application_id}/review")
+def review_run(request: Request, application_id: str, confirm_send: str = Form("")):
+    context = _consent_context(application_id)
+    if not _bool(confirm_send):
+        context["error"] = "请先勾选确认，AI 复核才会读取本机核验摘要。"
+        return _render(request, "review_consent.html", context)
+    config = settings_store.ai_config()
+    if config is None:
+        context["error"] = "尚未保存完整的 Base URL、模型名和 Key，先到 AI 设置保存后再复核。"
+        return _render(request, "review_consent.html", context)
+    try:
+        payload = review_app.run_review(application_id, _build_model_client(config), config["model"])
+        record = db.save_review(payload, payload["memo"]["title"], payload["memo"]["body"])
+    except (ModelError, SettingsError) as exc:
+        context["error"] = exc.message if isinstance(exc, ModelError) else str(exc)
+        return _render(request, "review_consent.html", context)
+    return RedirectResponse(f"/app/reviews/{record['id']}", status_code=303)
+
+
+@app.get("/app/reviews/{review_id}", response_class=HTMLResponse)
+def review_page(request: Request, review_id: str, saved: int = 0):
+    try:
+        return _render_review(request, review_id, notice="复核单已保存。" if saved else "")
+    except NotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@app.post("/app/reviews/{review_id}/memo", response_class=HTMLResponse)
+def review_memo(
+    request: Request, review_id: str, title: str = Form(""), body: str = Form(""), base_revision: int = Form(0)
+):
+    try:
+        db.update_review(review_id, base_revision, title, body)
+    except NotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except RevisionConflict as exc:
+        return _render_review(
+            request,
+            review_id,
+            draft_title=title,
+            draft_body=body,
+            base_revision=exc.current_revision,
+            error=str(exc),
+            status_code=409,
+        )
+    return RedirectResponse(f"/app/reviews/{review_id}?saved=1", status_code=303)
+
+
+@app.get("/app/reviews/{review_id}/export.md")
+def review_export(review_id: str):
+    try:
+        record = db.get_review(review_id)
+    except NotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    content = review_markdown(record).encode("utf-8")
+    return Response(
+        content,
+        media_type="text/markdown; charset=utf-8",
+        headers=_attachment_headers(f"{review_id}.md"),
+    )
 
 
 @app.get("/app/assistant", response_class=HTMLResponse)

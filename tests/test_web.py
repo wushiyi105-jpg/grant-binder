@@ -60,6 +60,7 @@ def test_read_pages_and_404():
         "/app/versions",
         "/app/checks",
         "/app/checks/CHK-MICRO-2027-R2",
+        "/app/applications/APP-MICRO-2027/review",
         "/app/assistant",
         "/app/settings",
         "/app/settings/ai",

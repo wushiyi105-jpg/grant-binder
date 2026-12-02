@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ review.memo_title }} · Grant Binder{% endblock %}
+{% block crumb %}AI 复核单{% endblock %}
+{% block content %}
+<section class="entity-head review-head">
+  <div class="entity-main">
+    <div class="entity-kicker">READ-ONLY REVIEW / {{ review.id }}</div>
+    <h1 class="entity-title">{{ review.memo_title }}<br><span class="muted">{{ context.application.name }} · {{ context.call.title }}</span></h1>
+    <div class="entity-meta">
+      <span>申请 r{{ context.application.revision }}</span>
+      <span>{{ context.call.version_label }}</span>
+      <span>复核单 revision {{ review.memo_revision }}</span>
+      <span>{{ review.model_label or '模型待配置' }}</span>
+    </div>
+  </div>
+  <div class="entity-actions">
+    <a class="button ghost small" href="/app">回申请总览</a>
+    <a class="button ghost small" href="/app/reviews/{{ review.id }}/export.md">导出 Markdown</a>
+  </div>
+</section>
+
+{% if notice %}<div class="flash">{{ notice }}</div>{% endif %}
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+
+<div class="review-banner {{ judgment.severity }}">
+  <div>
+    <div class="section-kicker">本机判断 · 不可降级</div>
+    <div class="review-verdict">{{ judgment.headline }}</div>
+    <div class="review-sub">{{ judgment.status_label }} · {{ judgment.severity_label }} · 最近核验单 {{ context.check.id or '无' }} / r{{ context.check.application_revision or '?' }}</div>
+  </div>
+  <div class="review-chips">
+    <span class="review-chip {{ judgment.severity }}">{{ judgment.severity_label }}</span>
+    <span class="review-chip muted">revision {{ review.memo_revision }}</span>
+  </div>
+</div>
+
+<div class="metric-strip review-metrics">
+  <div class="metric"><span class="num">{{ context.counts.required }}</span><span class="label">应提交</span></div>
+  <div class="metric good"><span class="num">{{ context.counts.ok }}</span><span class="label">已齐套</span></div>
+  <div class="metric bad"><span class="num">{{ context.counts.missing }}</span><span class="label">缺材料</span></div>
+  <div class="metric warn"><span class="num">{{ context.counts.review }}</span><span class="label">待核实</span></div>
+  <div class="metric muted"><span class="num">{{ context.counts.no_owner }}</span><span class="label">无负责人</span></div>
+</div>
+
+<div class="review-grid">
+  <section class="panel review-memo-panel">
+    <div class="panel-head">
+      <span class="panel-title">四段式复核单</span>
+      <span class="badge outline">可编辑 · 不写申请</span>
+    </div>
+    <div class="panel-body">
+      <form method="post" action="/app/reviews/{{ review.id }}/memo">
+        <input type="hidden" name="base_revision" value="{{ base_revision }}">
+        <label class="field-label" for="review-title">标题</label>
+        <input class="input" id="review-title" name="title" value="{{ draft_title }}" maxlength="200">
+        <label class="field-label" for="review-body">正文（四个标题必须保留）</label>
+        <textarea class="textarea review-textarea" id="review-body" name="body" rows="24">{{ draft_body }}</textarea>
+        <div class="form-actions">
+          <button class="button primary" type="submit">保存复核单</button>
+          <span class="muted small">当前 revision {{ review.memo_revision }}；旧页面提交会返回 409，不覆盖别人刚保存的内容。</span>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <aside class="review-side">
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">判断依据</span><span class="badge {{ 'bad' if judgment.severity == 'high' else 'warn' if judgment.severity == 'medium' else 'good' }}">{{ judgment.severity }}</span></div>
+      <div class="panel-body">
+        <ol class="review-reasons">
+          {% for reason in judgment.reasons %}<li>{{ reason }}</li>{% endfor %}
+        </ol>
+        <div class="citation-list">
+          {% for citation in judgment.citations %}
+          <div class="citation"><span class="citation-label">{{ citation.label }}</span><span class="citation-detail">{{ citation.detail }}</span><span class="citation-source">{{ citation.source }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">解释</span><span class="badge outline">模型补充</span></div>
+      <div class="panel-body">
+        <p class="review-summary">{{ explanation.summary }}</p>
+        <ul class="review-points">
+          {% for fact in explanation.facts %}<li class="fact">{{ fact }}</li>{% endfor %}
+          {% for point in explanation.points %}<li>{{ point }}</li>{% endfor %}
+        </ul>
+        <div class="callout warn mt-16">{{ explanation.uncertainty }}</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">工具轨迹</span><span class="badge outline">{{ trace|length }} 步</span></div>
+      <div class="panel-body flush">
+        <div class="table-wrap">
+          <table class="table trace-table">
+            <thead><tr><th>步</th><th>工具</th><th>参数</th><th>本机返回 / 说明</th></tr></thead>
+            <tbody>
+            {% for step in trace %}
+              <tr>
+                <td class="mono">{{ step.step }}</td>
+                <td class="mono">{{ step.tool }}</td>
+                <td class="mono small">{{ step.args }}</td>
+                <td>{{ step.reason }}{% if step.error %}<br><span class="bad">错误：{{ step.error }}</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">边界</span><span class="badge muted">只读</span></div>
+      <div class="panel-body muted small">{{ explanation.uncertainty }}</div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -9,3 +9,6 @@ data/
 dist/
 build/
 screenshots/
+
+.coverage
+htmlcov/

@@ -23,10 +23,13 @@ class OpenAICompatibleClient:
         self.prompt_path = prompt_path or (ROOT / "prompts" / "grant-binder_extract.md")
 
     def _prompt(self) -> str:
+        return self._read_prompt("grant-binder_extract.md")
+
+    def _read_prompt(self, name: str) -> str:
         try:
-            return self.prompt_path.read_text(encoding="utf-8")
+            return (self.prompt_path.parent / name).read_text(encoding="utf-8")
         except OSError as exc:
-            raise ModelError("prompt_missing", "字段提示词文件缺失：prompts/grant-binder_extract.md") from exc
+            raise ModelError("prompt_missing", f"提示词文件缺失：prompts/{name}") from exc
 
     def _request(self, messages: list[dict[str, str]]) -> dict[str, Any]:
         try:
@@ -52,6 +55,29 @@ class OpenAICompatibleClient:
             raise ModelError("protocol", "模型返回不是 OpenAI 兼容格式") from exc
         return {"content": content}
 
+    def _chat_json(self, name: str, payload: dict[str, Any]) -> dict[str, Any]:
+        result = self._request(
+            [
+                {"role": "system", "content": self._read_prompt(name)},
+                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+            ]
+        )
+        content = result["content"]
+        if not isinstance(content, str) or not content.strip():
+            raise ModelError("empty", "模型没有返回内容")
+        cleaned = content.strip()
+        if cleaned.startswith("```"):
+            cleaned = cleaned.strip("`")
+            if cleaned.startswith("json"):
+                cleaned = cleaned[4:]
+        try:
+            parsed = json.loads(cleaned)
+        except json.JSONDecodeError as exc:
+            raise ModelError("json", "模型返回不是合法 JSON；请重试或手动填写") from exc
+        if not isinstance(parsed, dict):
+            raise ModelError("schema", "模型返回不是 JSON 对象")
+        return parsed
+
     def propose_fields(self, text: str) -> dict[str, Any]:
         result = self._request(
             [
@@ -74,6 +100,34 @@ class OpenAICompatibleClient:
         if not isinstance(parsed, dict) or not isinstance(parsed.get("fields", {}), dict):
             raise ModelError("schema", "模型返回缺少 fields 对象")
         return parsed
+
+    def plan_review(self, context: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._chat_json(
+            "grant-binder_plan.md",
+            {"task": "只读复核规划", "context": context, "history": history},
+        )
+
+    def judge_review(self, context: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._chat_json(
+            "grant-binder_judge.md",
+            {"task": "复核判断", "context": context, "trace": trace},
+        )
+
+    def explain_review(
+        self, context: dict[str, Any], judgment: dict[str, Any], trace: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        return self._chat_json(
+            "grant-binder_explain.md",
+            {"task": "复核解释", "context": context, "judgment": judgment, "trace": trace},
+        )
+
+    def generate_review_memo(
+        self, context: dict[str, Any], judgment: dict[str, Any], trace: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        return self._chat_json(
+            "grant-binder_generate.md",
+            {"task": "生成四段复核单", "context": context, "judgment": judgment, "trace": trace},
+        )
 
     def test_connection(self) -> None:
         self._request([{"role": "user", "content": "只回复 ok"}])

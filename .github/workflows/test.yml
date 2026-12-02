@@ -44,7 +44,7 @@ jobs:
       - name: Pytest with JUnit
         run: |
           set -o pipefail
-          uv run pytest -q --junitxml=pytest.xml 2>&1 | tee pytest.log
+          uv run pytest -q --cov=grant_binder --cov-report=term-missing --cov-fail-under=75 --junitxml=pytest.xml 2>&1 | tee pytest.log
 
       - name: JUnit summary
         if: always()
@@ -156,7 +156,7 @@ jobs:
 
           data = json.loads(Path("health.json").read_text())
           assert data["status"] == "ok", data
-          assert data["version"] == "0.1.4", data
+          assert data["version"] == "0.1.5", data
           assert data["calls"] == 2, data
           assert data["requirements"] == 14, data
           assert data["attachments"] == 5, data

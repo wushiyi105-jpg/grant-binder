@@ -15,6 +15,7 @@
     </div>
   </div>
   <div class="entity-actions">
+    <a class="button ghost small review-start" href="/app/applications/{{ application.id }}/review">AI 复核本申请</a>
     <a class="button ghost small" href="/app/application/edit">改申请设置</a>
     <form method="post" action="/app/checks/new">
       <input type="hidden" name="application_id" value="{{ application.id }}">
