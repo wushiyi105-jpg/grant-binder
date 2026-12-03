@@ -1,4 +1,4 @@
-"""Grant Binder v0.1.7：只读 AI 申报复核。
+"""Grant Binder v0.1.8：只读 AI 申报复核。
 
 四条能力都在本机核验快照之上工作：判断、解释、四段复核单、只读工具规划。
 领域层负责风险下限和阻断动作；模型只能补充理由，不能把阻断说成可提交。
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from typing import Any, Callable
 
 from grant_binder.app import service
 from grant_binder.domain.completeness import DomainError
@@ -437,8 +437,12 @@ def _normalize_memo(raw: dict[str, Any], context: dict[str, Any], judgment: dict
     return {"title": title, "body": normalize_memo_body(body, context)}
 
 
-def run_review(application_id: str, client: ModelClient, model_label: str = "") -> dict[str, Any]:
+def run_review(
+    application_id: str, client: ModelClient, model_label: str = "", tool_executor: Callable[..., Any] | None = None
+) -> dict[str, Any]:
     """执行规划、判断、解释和生成；任何模型错误向上抛出，不落假记录。"""
+    tool_call = tool_executor or execute_tool
+
     context = build_context(application_id)
     trace: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -462,7 +466,7 @@ def run_review(application_id: str, client: ModelClient, model_label: str = "") 
             trace.append({"step": step, "tool": action, "args": args, "reason": reason, "result": {"finished": True}})
             break
         try:
-            result = execute_tool(context, action, args)
+            result = tool_call(context, action, args)
         except DomainError as exc:
             trace.append(
                 {

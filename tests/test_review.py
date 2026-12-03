@@ -15,6 +15,11 @@ from grant_binder.iface.settings_store import SettingsStore
 from grant_binder.ports.model_client import ModelError
 
 
+def _fp() -> str:
+    from grant_binder.iface import web
+    return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
+
+
 class FakeReviewModel:
     """按真实工具返回做下一步，而不是按固定历史长度。"""
 
@@ -221,7 +226,7 @@ def test_web_generate_save_conflict_and_export(tmp_path, monkeypatch):
     assert "sk-test-7890" not in consent.text
     created = c.post(
         "/app/applications/APP-MICRO-2027/review",
-        data={"confirm_send": "1"},
+        data={"confirm_send": "1", "config_fingerprint": _fp()},
         follow_redirects=False,
     )
     assert created.status_code == 303
@@ -263,7 +268,7 @@ def test_web_model_failure_preserves_consent(tmp_path, monkeypatch):
     c = TestClient(web.app)
     response = c.post(
         "/app/applications/APP-MICRO-2027/review",
-        data={"confirm_send": "1"},
+        data={"confirm_send": "1", "config_fingerprint": _fp()},
     )
     assert response.status_code == 200
     assert "模型请求超过 20 秒" in response.text
@@ -276,7 +281,7 @@ def test_review_export_file_is_real_markdown(tmp_path, monkeypatch):
     c = TestClient(web.app)
     created = c.post(
         "/app/applications/APP-MICRO-2027/review",
-        data={"confirm_send": "1"},
+        data={"confirm_send": "1", "config_fingerprint": _fp()},
         follow_redirects=False,
     )
     review_id = created.headers["location"].rsplit("/", 1)[-1]

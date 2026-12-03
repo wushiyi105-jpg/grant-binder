@@ -60,6 +60,7 @@
     {% endif %}
     <form method="post" action="/app/applications/{{ review_context.application.id }}/review" class="consent-form">
       <label class="check-line">
+        <input type="hidden" name="config_fingerprint" value="{{ config_fingerprint() }}">
         <input type="checkbox" name="confirm_send" value="1" required>
         <span>我已核对上面的发送范围；本次只读取本机核验摘要，不发送附件原文或密钥。</span>
       </label>

@@ -16,6 +16,11 @@ from grant_binder.app import review_task
 from grant_binder.iface import web
 from grant_binder.ports.model_client import ModelError
 
+
+def _fp() -> str:
+    from grant_binder.iface import web
+    return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
+
 CONFIG = {"base_url": "https://api.example.com/v1", "model": "fake-model", "api_key": "sk-test"}
 APPLICATION = "APP-MICRO-2027"
 
@@ -37,6 +42,19 @@ class FlakyModel(FakeReviewModel):
         if self.plan_calls <= self.fail_times:
             raise ModelError("timeout", "模型请求超过 20 秒")
         return super().plan_review(context, history)
+
+
+class FailThenFinish(FakeReviewModel):
+    def __init__(self) -> None:
+        self.plan_calls = 0
+
+    def plan_review(self, context, history):
+        self.plan_calls += 1
+        if self.plan_calls == 1:
+            raise ModelError("timeout", "模型请求超过 20 秒")
+        if self.plan_calls == 2:
+            return {"action": "blocking_items", "args": {}, "reason": "先看阻断项"}
+        return {"action": "finish", "args": {}, "reason": "资料已足够"}
 
 
 class CountingModel(FakeReviewModel):
@@ -90,18 +108,17 @@ def test_failure_resumes_without_replaying_finished_tool(monkeypatch):
         return real(context, name, args)
 
     monkeypatch.setattr(review_mod, "execute_tool", spy)
-    model = FlakyModel(fail_times=1)
+    model = FailThenFinish()
     state = _task("resume-key")
     state = _drive(state, model)
     assert state["status"] == "paused"
     assert executed == []
 
-    state["status"] = "running"
-    state["last_error"] = ""
+    state = review_task.resume_task(state)
     state = _drive(state, model)
     assert state["status"] == "done", state.get("last_error")
-    assert executed[0] == "application_context"
-    assert executed.count("application_context") == 1
+    assert "blocking_items" in executed
+    assert executed.count("blocking_items") == 1
     assert model.plan_calls > 2
 
 
@@ -165,7 +182,7 @@ class RecoverAfterOne(FakeReviewModel):
 
 
 def test_web_resume_finishes_and_saves_review(tmp_path, monkeypatch):
-    _configured_web(tmp_path, monkeypatch, RecoverAfterOne())
+    _configured_web(tmp_path, monkeypatch, FailThenFinish())
     client = TestClient(web.app, follow_redirects=False)
 
     consent = client.get(f"/app/applications/{APPLICATION}/review")
@@ -173,7 +190,7 @@ def test_web_resume_finishes_and_saves_review(tmp_path, monkeypatch):
     assert "本次请求目的地" in consent.text
     assert "example.com" in consent.text
 
-    started = client.post(f"/app/applications/{APPLICATION}/review", data={"confirm_send": "1"})
+    started = client.post(f"/app/applications/{APPLICATION}/review", data={"confirm_send": "1", "config_fingerprint": _fp()})
     assert started.status_code == 303
     location = started.headers["location"]
     assert "/app/review-tasks/" in location
@@ -192,7 +209,7 @@ def test_web_resume_finishes_and_saves_review(tmp_path, monkeypatch):
 def test_web_cancel_reconfirm_and_missing(tmp_path, monkeypatch):
     _configured_web(tmp_path, monkeypatch, FlakyModel(fail_times=99))
     client = TestClient(web.app, follow_redirects=False)
-    started = client.post(f"/app/applications/{APPLICATION}/review", data={"confirm_send": "1"})
+    started = client.post(f"/app/applications/{APPLICATION}/review", data={"confirm_send": "1", "config_fingerprint": _fp()})
     task_id = started.headers["location"].rsplit("/", 1)[-1]
 
     assert review_task.get_task(task_id)["status"] == "paused"

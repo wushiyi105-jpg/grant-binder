@@ -133,6 +133,20 @@ def save_task(state: dict[str, Any], expected: int) -> None:
             raise TaskConflict(state["task_id"])
 
 
+def resume_task(state: dict[str, Any]) -> dict[str, Any]:
+    """把 paused/failed 任务原子地改回 running，保留检查点和版本。"""
+    if state.get("status") not in ("paused", "failed"):
+        return state
+    expected = int(state["version"])
+    resumed = dict(state)
+    resumed["status"] = "running"
+    resumed["last_error"] = ""
+    resumed["version"] = expected + 1
+    resumed["deadline_at"] = (datetime.now(timezone.utc) + TASK_TTL).isoformat()
+    save_task(resumed, expected)
+    return resumed
+
+
 def cancel_task(state: dict[str, Any], expected: int) -> dict[str, Any]:
     state = dict(state)
     state["status"] = "cancelled"
@@ -143,9 +157,32 @@ def cancel_task(state: dict[str, Any], expected: int) -> dict[str, Any]:
     return state
 
 
-def _replay(
-    state: dict[str, Any], kind: str, call: Callable[[], Any], save: Callable[[], None], model: bool = False
-) -> Any:
+def claim_attempt(state: dict[str, Any], checkpoint: Callable[[dict[str, Any], int], None]) -> None:
+    """在发起模型调用前占住这一次执行权和 attempt。
+
+    读取数据库中的最新任务，而不是只看当前进程里的 state：另一请求取消、另一
+    worker 已推进或租约已过期，都不能再发起新的供应商调用。
+    """
+    latest = get_task(state["task_id"])
+    if latest is None or latest.get("status") != "running":
+        raise TaskCancelled
+    if int(latest.get("version", 0)) != int(state.get("version", 0)):
+        raise TaskConflict(state["task_id"])
+    deadline = datetime.fromisoformat(str(latest["deadline_at"]))
+    if deadline <= datetime.now(timezone.utc):
+        raise TaskBudget("任务超过绝对截止时间；不再发起新的模型调用")
+    attempts = max(int(latest.get("attempts", 0)), int(latest.get("model_calls", 0)), int(state.get("attempts", 0)), int(state.get("model_calls", 0)))
+    if attempts >= MAX_MODEL_CALLS:
+        raise TaskBudget("模型调用尝试已达上限 8 次")
+    old = int(state["version"])
+    state["attempts"] = attempts + 1
+    state["version"] = old + 1
+    state["lease_until"] = (datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat()
+    checkpoint(state, old)
+
+
+def _replay(state: dict[str, Any], kind: str, call: Callable[[], Any], save: Callable[[], None],
+            model: bool = False, claim: Callable[[], None] | None = None) -> Any:
     if state["status"] != "running":
         raise TaskCancelled
     index = int(state.get("cursor", 0))
@@ -155,8 +192,10 @@ def _replay(
             raise RuntimeError(f"检查点顺序不一致：期望 {kind}，实际 {entry['kind']}")
         state["cursor"] = index + 1
         return entry["result"]
-    if model and int(state["model_calls"]) >= MAX_MODEL_CALLS:
-        raise TaskBudget("模型调用已达上限 8 次")
+    if model:
+        if claim is None:
+            raise RuntimeError("模型调用缺少执行权申请")
+        claim()
     result = call()
     if model:
         state["model_calls"] = int(state["model_calls"]) + 1
@@ -168,29 +207,32 @@ def _replay(
 
 
 class _ReplayClient:
-    def __init__(self, inner: Any, state: dict[str, Any], save: Callable[[], None]) -> None:
+    def __init__(self, inner: Any, state: dict[str, Any], save: Callable[[], None],
+                 claim: Callable[[], None]) -> None:
         self._inner = inner
         self._state = state
         self._save = save
+        self._claim = claim
 
     def __getattr__(self, name: str) -> Any:
         attr = getattr(self._inner, name)
         if name in MODEL_METHODS:
-            return lambda *a, **k: _replay(self._state, "model:" + name, lambda: attr(*a, **k), self._save, model=True)
+            return lambda *a, **k: _replay(
+                self._state, "model:" + name, lambda: attr(*a, **k), self._save,
+                model=True, claim=self._claim,
+            )
         return attr
 
 
-def _run(state: dict[str, Any], run: dict[str, Any], client: Any, save: Callable[[], None]) -> dict[str, Any]:
-    real = review_mod.execute_tool
 
+def _run(state: dict[str, Any], run: dict[str, Any], client: Any, save: Callable[[], None],
+         claim: Callable[[], None]) -> dict[str, Any]:
     def spy(context: dict[str, Any], tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
-        return _replay(state, "tool:" + tool, lambda: real(context, tool, args), save)
+        return _replay(state, "tool:" + tool, lambda: review_mod.execute_tool(context, tool, args), save)
 
-    review_mod.execute_tool = spy
-    try:
-        return review_mod.run_review(run["id"], _ReplayClient(client, state, save), model_label=state["model_label"])
-    finally:
-        review_mod.execute_tool = real
+    return review_mod.run_review(
+        run["id"], _ReplayClient(client, state, save, claim), model_label=state["model_label"], tool_executor=spy
+    )
 
 
 def drive(
@@ -219,9 +261,12 @@ def drive(
         state["version"] = old + 1
         checkpoint(state, old)
 
+    def claim() -> None:
+        claim_attempt(state, checkpoint)
+
     with _lock(state["task_id"]):
         try:
-            result = _run(state, run, client, save)
+            result = _run(state, run, client, save, claim)
         except TaskCancelled:
             state["status"] = "cancelled"
             state["last_error"] = "已取消；不会再有模型调用"

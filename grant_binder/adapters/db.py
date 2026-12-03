@@ -1045,13 +1045,17 @@ def save_draft(payload: dict[str, Any], draft_id: str) -> str:
     return draft_id
 
 
-def save_review(payload: dict[str, Any], memo_title: str, memo_body: str) -> dict[str, Any]:
+def save_review(payload: dict[str, Any], memo_title: str, memo_body: str, review_id: str = "") -> dict[str, Any]:
     context = payload.get("context") or {}
     application = context.get("application") or {}
     check = context.get("check") or {}
     with SessionLocal.begin() as db:
+        if review_id:
+            existing = db.get(GrantReview, review_id)
+            if existing is not None:
+                return _review_dict(existing)
         row = GrantReview(
-            id=f"grant-review-{uuid4().hex[:12]}",
+            id=review_id or f"grant-review-{uuid4().hex[:12]}",
             application_id=str(application.get("id") or ""),
             application_revision=int(application.get("revision") or 0),
             check_id=str(check.get("id") or ""),

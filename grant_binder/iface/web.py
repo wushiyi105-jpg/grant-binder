@@ -32,6 +32,9 @@ SLUG = PRODUCT["slug"]
 SETTINGS_PATH = Path(os.getenv("GRANT_BINDER_SETTINGS", str(ROOT / "data" / "settings.json")))
 settings_store = SettingsStore(SETTINGS_PATH, default_unit="项")
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
+TEMPLATES.env.globals["config_fingerprint"] = (
+    lambda: review_task.config_fingerprint(settings_store.ai_config() or {})
+)
 TEMPLATES.env.globals["p"] = PRODUCT
 TEMPLATES.env.globals["type_labels"] = {"required": "必备", "conditional": "条件必备", "optional": "可选"}
 TEMPLATES.env.globals["applies_labels"] = {
@@ -128,7 +131,7 @@ def _drive_task(state: dict[str, Any], application_id: str, config: dict[str, st
     state["version"] = expected + 1
     if state["status"] == "done" and not state.get("review_id"):
         payload = state["result"]
-        record = db.save_review(payload, payload["memo"]["title"], payload["memo"]["body"])
+        record = db.save_review(payload, payload["memo"]["title"], payload["memo"]["body"], f"review-{state['task_id']}")
         state["review_id"] = record["id"]
     review_task.save_task(state, expected)
     return state
@@ -524,12 +527,14 @@ def review_consent(request: Request, application_id: str):
 
 
 @app.post("/app/applications/{application_id}/review")
-def review_run(request: Request, application_id: str, confirm_send: str = Form("")):
+def review_run(request: Request, application_id: str, confirm_send: str = Form(""), config_fingerprint: str = Form("")):
     context = _consent_context(application_id)
     if not _bool(confirm_send):
         context["error"] = "请先勾选确认，AI 复核才会读取本机核验摘要。"
         return _render(request, "review_consent.html", context)
     config = settings_store.ai_config()
+    if config is None or config_fingerprint != review_task.config_fingerprint(config):
+        return PlainTextResponse("确认页已过期；请重新打开确认页后再发送。", status_code=409)
     if config is None:
         context["error"] = "尚未保存完整的 Base URL、模型名和 Key，先到 AI 设置保存后再复核。"
         return _render(request, "review_consent.html", context)
