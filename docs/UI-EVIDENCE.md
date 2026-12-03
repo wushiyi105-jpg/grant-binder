@@ -56,3 +56,8 @@
 - 截图是 Chromium；Safari/Firefox 未测。
 - 409 截图的数据库当前 r3；提交的是过期 `base_revision=0`，没有产生写操作。
 - v0.1.5 的 AI 复核截图使用本地 OpenAI 兼容测试桩，不是真实模型质量证据；真实模型连接、费用与解释准确性未验证。
+
+## 真实路由截图（D5）
+
+- 截图不是离线模板渲染：同提交启动 uvicorn，SQLite 中创建真实暂停任务，Playwright 访问 `/app/review-tasks/{task_id}`。
+- 宽度：1280 / 768 / 390 / 360；证据 JSON 同时记录取消 POST、恢复 POST 与完成态页面检查。
