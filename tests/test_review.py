@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -339,3 +340,26 @@ def test_same_planner_branches_on_controlled_tool_result(monkeypatch):
     assert conflict["trace"][0]["result"]["blocking_ids"]
     assert conflict["trace"][1]["result"]["blocking_ids"] == []
     assert conflict["trace"][2]["tool"] == "submission_basis"
+
+
+def test_concurrent_memo_save_same_revision_only_one_wins():
+    review = db.save_review(
+        {"context": {}, "status": "ok", "severity": "low", "judgment": {}, "explanation": {}, "memo": {}},
+        "t",
+        "b",
+    )
+    review_id = review["id"]
+
+    def save(body: str) -> str:
+        try:
+            db.update_review(review_id, 1, "t", body)
+            return "ok"
+        except db.RevisionConflict:
+            return "conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(save, ["first", "second"]))
+    assert sorted(results) == ["conflict", "ok"]
+    latest = db.get_review(review_id)
+    assert latest["memo_revision"] == 2
+    assert latest["memo_body"] in ("first", "second")

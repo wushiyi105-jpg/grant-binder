@@ -1,6 +1,6 @@
 [project]
 name = "grant-binder"
-version = "0.1.6"
+version = "0.1.7"
 description = "申报材料册：通知版本、条件适用性、负责人与附件、齐套核验和可提交目录。"
 readme = "README.md"
 requires-python = ">=3.10"
