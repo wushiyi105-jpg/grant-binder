@@ -16,6 +16,7 @@ from sqlalchemy import update
 
 from grant_binder.adapters.db import Record, SessionLocal
 from grant_binder.app import review as review_mod
+from grant_binder.domain.completeness import DomainError
 from grant_binder.ports.model_client import ModelError
 
 TASK_KIND = "grant-task"
@@ -176,10 +177,10 @@ class _ReplayClient:
 def _run(state: dict[str, Any], run: dict[str, Any], client: Any, save: Callable[[], None]) -> dict[str, Any]:
     real = review_mod.execute_tool
 
-    def tool(context: dict[str, Any], name: str, args: dict[str, Any] | None = None) -> Any:
-        return _replay(state, "tool:" + name, lambda: real(context, name, args), save)
+    def spy(context: dict[str, Any], tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
+        return _replay(state, "tool:" + tool, lambda: real(context, tool, args), save)
 
-    review_mod.execute_tool = tool
+    review_mod.execute_tool = spy
     try:
         return review_mod.run_review(run["id"], _ReplayClient(client, state, save), model_label=state["model_label"])
     finally:
@@ -219,7 +220,7 @@ def drive(state: dict[str, Any], run: dict[str, Any], client: Any, config: dict[
         except ModelError as exc:
             state["status"] = "paused"
             state["last_error"] = exc.message
-        except review_mod.ReviewError as exc:
+        except DomainError as exc:
             state["status"] = "paused"
             state["last_error"] = str(exc)
         except Exception as exc:  # 未预期异常也要留检查点
@@ -246,6 +247,8 @@ __all__ = [
     "new_task",
     "save_task",
 ]
+
+
 
 
 
