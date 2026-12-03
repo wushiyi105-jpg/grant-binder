@@ -54,6 +54,7 @@
   <div class="panel-body">
     {% if ai.configured %}
     <p class="muted">模型：<span class="mono">{{ ai.model }}</span> · Key：<span class="mono">{{ ai.key_mask }}</span>。本次会生成判断、解释、四段复核单和只读工具轨迹，不会自动提交。</p>
+    <p class="muted">本次请求目的地：<span class="mono">{{ destination or ai.base_url or '未配置' }}</span></p>
     {% else %}
     <div class="callout bad"><strong>还没有可用的模型配置。</strong>先到 <a href="/app/settings/ai">AI 设置</a> 保存 Base URL、模型名和 Key，再回来复核。</div>
     {% endif %}

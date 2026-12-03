@@ -7,7 +7,7 @@ import os
 import re
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from alembic import command
@@ -27,7 +27,9 @@ from sqlalchemy import (
     func,
     inspect,
     select,
+    update,
 )
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from grant_binder.domain.completeness import (
@@ -592,9 +594,10 @@ def seed_database() -> None:
 
 
 def reset_database() -> None:
-    """测试与演示用：清空业务表后重新种子，保留旧 records 记录。"""
+    """测试与演示用：清空业务表和旧 records 后重新种子。"""
     with SessionLocal.begin() as db:
         for model in (
+            Record,
             ConfirmationEvent,
             RequirementConfirmation,
             SubmissionCheck,
@@ -1079,11 +1082,21 @@ def update_review(review_id: str, base_revision: int, memo_title: str, memo_body
             raise NotFound("复核单不存在")
         if row.memo_revision != int(base_revision):
             raise RevisionConflict("这份复核单已在另一个页面更新，请刷新后再保存。", row.memo_revision)
-        row.memo_title = memo_title.strip()[:200] or row.memo_title
-        row.memo_body = memo_body.strip()[:20000]
-        row.memo_revision += 1
-        row.updated_at = datetime.now(timezone.utc)
-        return _review_dict(row)
+        changed = cast(CursorResult[Any], db.execute(
+            update(GrantReview)
+            .where(GrantReview.id == review_id, GrantReview.memo_revision == int(base_revision))
+            .values(
+                memo_title=memo_title.strip()[:200] or row.memo_title,
+                memo_body=memo_body.strip()[:20000],
+                memo_revision=int(base_revision) + 1,
+                updated_at=datetime.now(timezone.utc),
+            )
+        ))
+        if changed.rowcount != 1:
+            fresh = db.get(GrantReview, review_id)
+            latest = fresh.memo_revision if fresh is not None else int(base_revision)
+            raise RevisionConflict("这份复核单已在另一个页面更新，请刷新后再保存。", latest)
+    return get_review(review_id)
 
 
 def get_draft(draft_id: str) -> dict[str, Any] | None:

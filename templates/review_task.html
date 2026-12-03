@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}复核任务 · {{ task.task_id }} · Grant Binder{% endblock %}
+{% block crumb %}AI 复核任务{% endblock %}
+{% block content %}
+<section class="entity-head review-head">
+  <div class="entity-main">
+    <div class="entity-kicker">REVIEW TASK / {{ task.task_id }}</div>
+    <h1 class="entity-title">
+      {% if task.status == 'done' %}复核已完成
+      {% elif task.status == 'cancelled' %}复核已取消
+      {% elif task.status == 'paused' %}复核已暂停，可恢复
+      {% elif task.status == 'stale' %}源申请已变化，需重新发起
+      {% elif task.status == 'config_changed' %}模型目的地已变化，需重新确认
+      {% else %}复核进行中{% endif %}
+    </h1>
+    <div class="entity-meta">
+      <span>状态 {{ task.status }}</span>
+      <span>模型 {{ task.model_label or '未记录' }}</span>
+      <span>检查点 {{ task.journal|length }} 个</span>
+      <span>模型调用 {{ task.model_calls }} / 8</span>
+      <span>v{{ task.version }}</span>
+    </div>
+  </div>
+  <div class="entity-actions">
+    <a class="button ghost small" href="/app/applications/{{ task.run_id }}/review">← 回到申请复核</a>
+  </div>
+</section>
+
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+{% if task.last_error %}<div class="flash bad">{{ task.last_error }}</div>{% endif %}
+
+<section class="panel">
+  <div class="panel-head"><span class="panel-title">任务状态</span><span class="badge outline">{{ task.status }}</span></div>
+  <div class="panel-body">
+    <p class="muted">本次请求目的地：<span class="mono">{{ task.destination or '未记录' }}</span> · 模型：<span class="mono">{{ task.model_label or '未记录' }}</span></p>
+    <p class="muted">每次模型或工具调用成功就写检查点；进程退出或请求中断后，从第一个未完成调用继续，已完成的步骤不重复执行。</p>
+    <div class="entity-actions">
+      {% if task.status == 'done' and task.review_id %}
+      <a class="button small" href="/app/reviews/{{ task.review_id }}">查看复核结果</a>
+      {% endif %}
+      {% if task.status in ('running', 'paused', 'failed') %}
+      <form method="post" action="/app/review-tasks/{{ task.task_id }}/advance">
+        <button class="button small" type="submit">{{ '继续推进' if task.status == 'running' else '恢复并继续' }}</button>
+      </form>
+      <form method="post" action="/app/review-tasks/{{ task.task_id }}/cancel">
+        <button class="button ghost small" type="submit">取消任务</button>
+      </form>
+      {% endif %}
+      {% if task.status == 'config_changed' %}
+      <form method="post" action="/app/review-tasks/{{ task.task_id }}/reconfirm">
+        <button class="button small" type="submit">确认新目的地并继续</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

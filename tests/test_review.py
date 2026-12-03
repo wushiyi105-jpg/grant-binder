@@ -266,7 +266,7 @@ def test_web_model_failure_preserves_consent(tmp_path, monkeypatch):
     )
     assert response.status_code == 200
     assert "模型请求超过 20 秒" in response.text
-    assert "会发送什么" in response.text
+    assert "复核已暂停" in response.text
     assert db.counts_for_health()["reviews"] == 0
 
 
