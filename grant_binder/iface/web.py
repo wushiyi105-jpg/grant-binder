@@ -32,9 +32,7 @@ SLUG = PRODUCT["slug"]
 SETTINGS_PATH = Path(os.getenv("GRANT_BINDER_SETTINGS", str(ROOT / "data" / "settings.json")))
 settings_store = SettingsStore(SETTINGS_PATH, default_unit="项")
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
-TEMPLATES.env.globals["config_fingerprint"] = (
-    lambda: review_task.config_fingerprint(settings_store.ai_config() or {})
-)
+TEMPLATES.env.globals["config_fingerprint"] = lambda: review_task.config_fingerprint(settings_store.ai_config() or {})
 TEMPLATES.env.globals["p"] = PRODUCT
 TEMPLATES.env.globals["type_labels"] = {"required": "必备", "conditional": "条件必备", "optional": "可选"}
 TEMPLATES.env.globals["applies_labels"] = {
@@ -131,7 +129,9 @@ def _drive_task(state: dict[str, Any], application_id: str, config: dict[str, st
     state["version"] = expected + 1
     if state["status"] == "done" and not state.get("review_id"):
         payload = state["result"]
-        record = db.save_review(payload, payload["memo"]["title"], payload["memo"]["body"], f"review-{state['task_id']}")
+        record = db.save_review(
+            payload, payload["memo"]["title"], payload["memo"]["body"], f"review-{state['task_id']}"
+        )
         state["review_id"] = record["id"]
     review_task.save_task(state, expected)
     return state

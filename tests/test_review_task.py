@@ -19,7 +19,9 @@ from grant_binder.ports.model_client import ModelError
 
 def _fp() -> str:
     from grant_binder.iface import web
+
     return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
+
 
 CONFIG = {"base_url": "https://api.example.com/v1", "model": "fake-model", "api_key": "sk-test"}
 APPLICATION = "APP-MICRO-2027"
@@ -190,7 +192,9 @@ def test_web_resume_finishes_and_saves_review(tmp_path, monkeypatch):
     assert "本次请求目的地" in consent.text
     assert "example.com" in consent.text
 
-    started = client.post(f"/app/applications/{APPLICATION}/review", data={"confirm_send": "1", "config_fingerprint": _fp()})
+    started = client.post(
+        f"/app/applications/{APPLICATION}/review", data={"confirm_send": "1", "config_fingerprint": _fp()}
+    )
     assert started.status_code == 303
     location = started.headers["location"]
     assert "/app/review-tasks/" in location
@@ -209,7 +213,9 @@ def test_web_resume_finishes_and_saves_review(tmp_path, monkeypatch):
 def test_web_cancel_reconfirm_and_missing(tmp_path, monkeypatch):
     _configured_web(tmp_path, monkeypatch, FlakyModel(fail_times=99))
     client = TestClient(web.app, follow_redirects=False)
-    started = client.post(f"/app/applications/{APPLICATION}/review", data={"confirm_send": "1", "config_fingerprint": _fp()})
+    started = client.post(
+        f"/app/applications/{APPLICATION}/review", data={"confirm_send": "1", "config_fingerprint": _fp()}
+    )
     task_id = started.headers["location"].rsplit("/", 1)[-1]
 
     assert review_task.get_task(task_id)["status"] == "paused"

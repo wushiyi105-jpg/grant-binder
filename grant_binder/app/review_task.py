@@ -171,7 +171,12 @@ def claim_attempt(state: dict[str, Any], checkpoint: Callable[[dict[str, Any], i
     deadline = datetime.fromisoformat(str(latest["deadline_at"]))
     if deadline <= datetime.now(timezone.utc):
         raise TaskBudget("任务超过绝对截止时间；不再发起新的模型调用")
-    attempts = max(int(latest.get("attempts", 0)), int(latest.get("model_calls", 0)), int(state.get("attempts", 0)), int(state.get("model_calls", 0)))
+    attempts = max(
+        int(latest.get("attempts", 0)),
+        int(latest.get("model_calls", 0)),
+        int(state.get("attempts", 0)),
+        int(state.get("model_calls", 0)),
+    )
     if attempts >= MAX_MODEL_CALLS:
         raise TaskBudget("模型调用尝试已达上限 8 次")
     old = int(state["version"])
@@ -181,8 +186,14 @@ def claim_attempt(state: dict[str, Any], checkpoint: Callable[[dict[str, Any], i
     checkpoint(state, old)
 
 
-def _replay(state: dict[str, Any], kind: str, call: Callable[[], Any], save: Callable[[], None],
-            model: bool = False, claim: Callable[[], None] | None = None) -> Any:
+def _replay(
+    state: dict[str, Any],
+    kind: str,
+    call: Callable[[], Any],
+    save: Callable[[], None],
+    model: bool = False,
+    claim: Callable[[], None] | None = None,
+) -> Any:
     if state["status"] != "running":
         raise TaskCancelled
     index = int(state.get("cursor", 0))
@@ -207,8 +218,7 @@ def _replay(state: dict[str, Any], kind: str, call: Callable[[], Any], save: Cal
 
 
 class _ReplayClient:
-    def __init__(self, inner: Any, state: dict[str, Any], save: Callable[[], None],
-                 claim: Callable[[], None]) -> None:
+    def __init__(self, inner: Any, state: dict[str, Any], save: Callable[[], None], claim: Callable[[], None]) -> None:
         self._inner = inner
         self._state = state
         self._save = save
@@ -218,15 +228,19 @@ class _ReplayClient:
         attr = getattr(self._inner, name)
         if name in MODEL_METHODS:
             return lambda *a, **k: _replay(
-                self._state, "model:" + name, lambda: attr(*a, **k), self._save,
-                model=True, claim=self._claim,
+                self._state,
+                "model:" + name,
+                lambda: attr(*a, **k),
+                self._save,
+                model=True,
+                claim=self._claim,
             )
         return attr
 
 
-
-def _run(state: dict[str, Any], run: dict[str, Any], client: Any, save: Callable[[], None],
-         claim: Callable[[], None]) -> dict[str, Any]:
+def _run(
+    state: dict[str, Any], run: dict[str, Any], client: Any, save: Callable[[], None], claim: Callable[[], None]
+) -> dict[str, Any]:
     def spy(context: dict[str, Any], tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
         return _replay(state, "tool:" + tool, lambda: review_mod.execute_tool(context, tool, args), save)
 

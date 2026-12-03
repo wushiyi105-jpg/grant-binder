@@ -17,6 +17,7 @@ from grant_binder.ports.model_client import ModelError
 
 def _fp() -> str:
     from grant_binder.iface import web
+
     return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
 
 
