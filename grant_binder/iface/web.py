@@ -574,6 +574,7 @@ def review_task_page(request: Request, task_id: str):
         },
     )
 
+
 @app.post("/app/review-tasks/{task_id}/advance")
 def review_task_advance(request: Request, task_id: str):
     state = review_task.get_task(task_id)
@@ -606,6 +607,7 @@ def review_task_advance(request: Request, task_id: str):
     state = _drive_task(state, application_id, config)
     return RedirectResponse(f"/app/review-tasks/{task_id}", status_code=303)
 
+
 @app.post("/app/review-tasks/{task_id}/cancel")
 def review_task_cancel(request: Request, task_id: str):
     state = review_task.get_task(task_id)
@@ -615,6 +617,7 @@ def review_task_cancel(request: Request, task_id: str):
         except review_task.TaskConflict:
             pass
     return RedirectResponse(f"/app/review-tasks/{task_id}", status_code=303)
+
 
 @app.post("/app/review-tasks/{task_id}/resume")
 def review_task_resume(request: Request, task_id: str):
@@ -645,6 +648,7 @@ def review_task_resume(request: Request, task_id: str):
     review_task.save_task(state, expected)
     state = _drive_task(state, str(state.get("run_id", "")), config)
     return RedirectResponse(f"/app/review-tasks/{task_id}", status_code=303)
+
 
 @app.post("/app/review-tasks/{task_id}/reconfirm")
 def review_task_reconfirm(request: Request, task_id: str, config_fingerprint: str = Form("")):
