@@ -117,8 +117,13 @@ def _application_token(context: dict[str, Any]) -> str:
 
 
 def _drive_task(state: dict[str, Any], application_id: str, config: dict[str, str]) -> dict[str, Any]:
-    state = review_task.drive(state, {"id": application_id}, _build_model_client(config), config,
-                              lambda st, expected: review_task.save_task(st, expected))
+    state = review_task.drive(
+        state,
+        {"id": application_id},
+        _build_model_client(config),
+        config,
+        lambda st, expected: review_task.save_task(st, expected),
+    )
     expected = int(state["version"])
     state["version"] = expected + 1
     if state["status"] == "done" and not state.get("review_id"):
@@ -530,9 +535,7 @@ def review_run(request: Request, application_id: str, confirm_send: str = Form("
         return _render(request, "review_consent.html", context)
     review_context = context["review_context"]
     token = _application_token(review_context)
-    state = review_task.new_task(
-        review_context["application"], config, f"review:{application_id}:{token}", token
-    )
+    state = review_task.new_task(review_context["application"], config, f"review:{application_id}:{token}", token)
     state, _created = review_task.create_task(state)
     if state["status"] == "done" and state.get("review_id"):
         return RedirectResponse(f"/app/reviews/{state['review_id']}", status_code=303)
@@ -547,10 +550,17 @@ def review_task_page(request: Request, task_id: str):
     state = review_task.get_task(task_id)
     if state is None:
         raise HTTPException(404, "复核任务不存在")
-    return _render(request, "review_task.html", {
-        "task": state, "ai": settings_store.ai_view(), "error": "",
-        "destination": state.get("destination", ""), "active": "review",
-    })
+    return _render(
+        request,
+        "review_task.html",
+        {
+            "task": state,
+            "ai": settings_store.ai_view(),
+            "error": "",
+            "destination": state.get("destination", ""),
+            "active": "review",
+        },
+    )
 
 
 @app.post("/app/review-tasks/{task_id}/advance")
@@ -606,11 +616,18 @@ def review_task_resume(request: Request, task_id: str):
     if config is None:
         return RedirectResponse(f"/app/review-tasks/{task_id}", status_code=303)
     if review_task.config_fingerprint(config) != state["config_fingerprint"]:
-        return _render(request, "review_task.html", {
-            "task": state, "ai": settings_store.ai_view(),
-            "error": "模型目的地或模型名已改变；请确认新目的地后再继续。",
-            "destination": state.get("destination", ""), "active": "review",
-        }, status_code=409)
+        return _render(
+            request,
+            "review_task.html",
+            {
+                "task": state,
+                "ai": settings_store.ai_view(),
+                "error": "模型目的地或模型名已改变；请确认新目的地后再继续。",
+                "destination": state.get("destination", ""),
+                "active": "review",
+            },
+            status_code=409,
+        )
     expected = int(state["version"])
     state["version"] = expected + 1
     state["status"] = "running"

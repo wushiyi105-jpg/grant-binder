@@ -1082,16 +1082,19 @@ def update_review(review_id: str, base_revision: int, memo_title: str, memo_body
             raise NotFound("复核单不存在")
         if row.memo_revision != int(base_revision):
             raise RevisionConflict("这份复核单已在另一个页面更新，请刷新后再保存。", row.memo_revision)
-        changed = cast(CursorResult[Any], db.execute(
-            update(GrantReview)
-            .where(GrantReview.id == review_id, GrantReview.memo_revision == int(base_revision))
-            .values(
-                memo_title=memo_title.strip()[:200] or row.memo_title,
-                memo_body=memo_body.strip()[:20000],
-                memo_revision=int(base_revision) + 1,
-                updated_at=datetime.now(timezone.utc),
-            )
-        ))
+        changed = cast(
+            CursorResult[Any],
+            db.execute(
+                update(GrantReview)
+                .where(GrantReview.id == review_id, GrantReview.memo_revision == int(base_revision))
+                .values(
+                    memo_title=memo_title.strip()[:200] or row.memo_title,
+                    memo_body=memo_body.strip()[:20000],
+                    memo_revision=int(base_revision) + 1,
+                    updated_at=datetime.now(timezone.utc),
+                )
+            ),
+        )
         if changed.rowcount != 1:
             fresh = db.get(GrantReview, review_id)
             latest = fresh.memo_revision if fresh is not None else int(base_revision)

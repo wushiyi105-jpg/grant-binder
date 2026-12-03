@@ -127,8 +127,7 @@ def test_idempotency_key_reuses_task():
 
 def test_concurrent_checkpoint_single_writer():
     state = _task("concurrent-key")
-    state = review_task.drive(state, {"id": APPLICATION}, FlakyModel(fail_times=1), CONFIG,
-                              review_task.save_task)
+    state = review_task.drive(state, {"id": APPLICATION}, FlakyModel(fail_times=1), CONFIG, review_task.save_task)
     expected = int(state["version"])
 
     def write(mark: str):
