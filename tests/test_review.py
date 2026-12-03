@@ -284,3 +284,58 @@ def test_review_export_file_is_real_markdown(tmp_path, monkeypatch):
     target.write_bytes(response.content)
     assert target.read_text("utf-8").startswith("# ")
     assert len(response.content) > 500
+
+
+class FeedbackModel(FakeReviewModel):
+    """同一份申请里按上一步工具的真实返回值改选动作。"""
+
+    def plan_review(self, context, history):
+        if not history:
+            return {"action": "application_context", "args": {}, "reason": "先读申请计数"}
+        last = history[-1]
+        if last["tool"] == "application_context":
+            ids = last.get("result", {}).get("blocking_ids") or []
+            if ids:
+                return {"action": "blocking_items", "args": {}, "reason": "读到阻断，读清单"}
+            return {"action": "finish", "args": {}, "reason": "工具返回无阻断，结束"}
+        if last["tool"] == "blocking_items":
+            ids = last.get("result", {}).get("blocking_ids") or []
+            if ids:
+                return {"action": "item_context", "args": {"item": ids[0]}, "reason": "清单仍有阻断，看第一条"}
+            return {"action": "submission_basis", "args": {}, "reason": "清单返回空，与上下文冲突，改看提交依据"}
+        return {"action": "finish", "args": {}, "reason": "资料足够"}
+
+
+def test_same_planner_branches_on_controlled_tool_result(monkeypatch):
+    real = review_app.execute_tool
+    mode = {"value": "dirty"}
+
+    def controlled(context, tool, args=None):
+        if tool == "application_context" and mode["value"] == "clean":
+            result = real(context, tool, args)
+            result["blocking_ids"] = []
+            result["ready"] = True
+            return result
+        if tool == "blocking_items" and mode["value"] == "conflict":
+            return {"blocking_ids": [], "blocking_count": 0, "items": []}
+        return real(context, tool, args)
+
+    monkeypatch.setattr(review_app, "execute_tool", controlled)
+    model = FeedbackModel()
+
+    dirty = review_app.run_review("APP-MICRO-2027", model, "fake-model")
+    assert dirty["trace"][0]["tool"] == "application_context"
+    assert dirty["trace"][1]["tool"] == "blocking_items"
+    assert dirty["trace"][2]["tool"] == "item_context"
+    assert dirty["trace"][2]["args"]["item"] == dirty["trace"][1]["result"]["blocking_ids"][0]
+
+    mode["value"] = "clean"
+    clean = review_app.run_review("APP-MICRO-2027", model, "fake-model")
+    assert clean["trace"][0]["result"]["blocking_ids"] == []
+    assert clean["trace"][1]["tool"] == "finish"
+
+    mode["value"] = "conflict"
+    conflict = review_app.run_review("APP-MICRO-2027", model, "fake-model")
+    assert conflict["trace"][0]["result"]["blocking_ids"]
+    assert conflict["trace"][1]["result"]["blocking_ids"] == []
+    assert conflict["trace"][2]["tool"] == "submission_basis"
