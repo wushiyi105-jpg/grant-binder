@@ -17,6 +17,7 @@ from sqlalchemy import select, text, update
 
 from grant_binder.adapters.db import Record, SessionLocal
 from grant_binder.app import review as review_mod
+from grant_binder.domain.completeness import DomainError
 from grant_binder.ports.model_client import ModelError
 
 TASK_KIND = "grant-task"
@@ -351,7 +352,7 @@ def drive(
     except ModelError as exc:
         state["status"] = "paused"
         state["last_error"] = exc.message
-    except review_mod.ReviewError as exc:
+    except DomainError as exc:
         state["status"] = "paused"
         state["last_error"] = str(exc)
     except Exception as exc:  # 未预期异常也要留检查点
