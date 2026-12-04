@@ -17,7 +17,6 @@ from sqlalchemy import select, text, update
 
 from grant_binder.adapters.db import Record, SessionLocal
 from grant_binder.app import review as review_mod
-from grant_binder.domain.completeness import DomainError
 from grant_binder.ports.model_client import ModelError
 
 TASK_KIND = "grant-task"
